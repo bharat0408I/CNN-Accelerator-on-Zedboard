@@ -1,7 +1,6 @@
 """
 Optimized Training & Fine-Tuning script for SeaShips.
 Supports ResNet-18, AlexNet, and VGG16 with transfer learning.
-Sensors 2026, 26, 1626.
 """
 
 import os

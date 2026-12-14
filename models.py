@@ -1,6 +1,6 @@
 """
 Model definitions for VGG16, AlexNet, and ResNet-18
-Adapted for 6-class SeaShips classification (Sensors 2026, 26, 1626).
+Adapted for 6-class SeaShips maritime vessel classification.
 """
 
 import torch

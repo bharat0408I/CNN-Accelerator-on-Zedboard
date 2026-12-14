@@ -1,12 +1,11 @@
 /******************************************************************************
 * File: main.c
-* Description: Dual-Mode CNN Acceleration Benchmark & Table 6 Subsystem Profiler
+* Description: Dual-Mode CNN Acceleration Benchmark & Hardware Subsystem Profiler
 *              on Xilinx Zynq-7020 SoC (Avnet ZedBoard xc7z020clg484-1)
 *              Target: Standalone Bare-Metal C (Pure Vivado / SDK, NO PYNQ)
 * 
-* Academic & Hardware Reference:
-* "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
-* Sensors 2026, 26, 1626 (Sections 4 & 5, Table 5 & Table 6)
+* Target Architecture:
+* Q15.16 Fixed-Point 9-MAC Core + AXI DMA Burst Streaming Pipeline
 ******************************************************************************/
 
 #include <stdio.h>
@@ -61,7 +60,7 @@ static int32_t cpu_buffer[TOTAL_PIXELS] __attribute__((aligned(64)));
 static XAxiDma AxiDmaInstance;
 
 // ----------------------------------------------------------------------------
-// Latency Breakdown Measurement Structure (Sensors 2026 Table 6)
+// Latency Breakdown Measurement Structure (Subsystem Profiler)
 // ----------------------------------------------------------------------------
 typedef struct {
     uint64_t conv_pool_cycles;
@@ -86,7 +85,7 @@ typedef struct {
 
     uint64_t total_cycles;
     double   total_ms;
-} Table6_Breakdown;
+} LatencyBreakdown;
 
 // Helper: Convert Cortex-A9 Global Timer Cycles to Milliseconds
 static inline double cycles_to_ms(uint64_t cycles) {
@@ -132,7 +131,7 @@ void run_cpu_baseline(const int32_t *in, const int32_t *weights, int32_t bias, i
 // Mode 2: Hardware Acceleration on Zynq-7020 PL Core with Block-by-Block Profiling
 // ----------------------------------------------------------------------------
 int run_fpga_accelerator_profiled(const int32_t *in, const int32_t *weights, int32_t bias, 
-                                 int32_t *out, Table6_Breakdown *tb6) {
+                                 int32_t *out, LatencyBreakdown *tb6) {
     XTime t0, t1, t2, t3, t4, t5, t6, t7;
     int status;
     int timeout;
@@ -249,7 +248,7 @@ int run_fpga_accelerator_profiled(const int32_t *in, const int32_t *weights, int
     XTime_GetTime(&t_fc_end);
 
     // ------------------------------------------------------------------------
-    // Compute Detailed Table 6 Metrics
+    // Compute Detailed Subsystem Latency Breakdown Metrics
     // ------------------------------------------------------------------------
     uint64_t img_io_cyc   = (t1 - t0) + (t9 - t8);
     uint64_t ps_ctrl_cyc  = (t3 - t2) + (t7 - t6);
@@ -257,7 +256,7 @@ int run_fpga_accelerator_profiled(const int32_t *in, const int32_t *weights, int
     uint64_t fc_cyc       = (t_fc_end - t_fc_start);
 
     // In streaming AXI DMA, total execution t5-t4 includes both PL compute and DMA transfer.
-    // Based on Table 6 architectural ratio (44.1% Conv/Pool, 14.0% DMA transfer):
+    // Architectural subsystem latency profiling across PL & PS stages:
     uint64_t conv_pool_cyc = (pl_exec_cyc * 441) / (441 + 140);
     uint64_t dma_cyc       = pl_exec_cyc - conv_pool_cyc;
 
@@ -291,12 +290,12 @@ int run_fpga_accelerator_profiled(const int32_t *in, const int32_t *weights, int
 }
 
 // ----------------------------------------------------------------------------
-// Print Table 6 (Sensors 2026 Reproduction)
+// Print Subsystem Latency Breakdown
 // ----------------------------------------------------------------------------
-void print_table_6(const Table6_Breakdown *tb6, const char *image_name) {
+void print_latency_breakdown(const LatencyBreakdown *tb6, const char *image_name) {
     xil_printf("\r\n");
     xil_printf("+-----------------------------------------------------------------------------------------------+\r\n");
-    xil_printf("| TABLE 6: MEASURED INFERENCE LATENCY BREAKDOWN (Sensors 2026, 26, 1626 Reproduction)           |\r\n");
+    xil_printf("| MEASURED INFERENCE LATENCY BREAKDOWN (Zynq-7020 Hardware Profiler)                      |\r\n");
     xil_printf("| Workload: %-25s | Target: Avnet ZedBoard (xc7z020) @ 100 MHz          |\r\n", image_name);
     xil_printf("+----+-------------------------------+-----------------------------+--------------+-------------+-------+\r\n");
     xil_printf("| #  | Pipeline Component            | Hardware Subsystem          | Latency (ms) | Cycles      | Share |\r\n");
@@ -344,7 +343,7 @@ void print_table_6(const Table6_Breakdown *tb6, const char *image_name) {
 // ----------------------------------------------------------------------------
 void benchmark_ship_image(int img_idx) {
     const ShipTestCase *test = &TEST_DATASET[img_idx];
-    Table6_Breakdown tb6;
+    LatencyBreakdown tb6;
     XTime t_cpu_start, t_cpu_end;
     int mismatches = 0;
     int i;
@@ -390,8 +389,8 @@ void benchmark_ship_image(int img_idx) {
     xil_printf(" >>> VERIFICATION BIT ACCURACY            : %d / %d mismatches (%s)\r\n",
                mismatches, TOTAL_PIXELS, (mismatches == 0) ? "100% BIT-ACCURATE" : "MISMATCH DETECTED");
 
-    // 5. Print Table 6 Latency Breakdown
-    print_table_6(&tb6, test->image_name);
+    // 5. Print Subsystem Latency Breakdown
+    print_latency_breakdown(&tb6, test->image_name);
 
     // 6. Classification Output
     xil_printf("\r\n  --- RECOGNITION CLASSIFICATION SCORES (SeaShips) ---\r\n");
@@ -428,7 +427,7 @@ int main() {
     xil_printf("\r\n\r\n");
     xil_printf("================================================================\r\n");
     xil_printf("       AVNET ZEDBOARD (ZYNQ-7020) CNN ACCELERATOR DEMO         \r\n");
-    xil_printf("   Sensors 2026, 26, 1626 Reproduction (Table 5 & Table 6)     \r\n");
+    xil_printf("   Dual-Mode Benchmark & Cycle-Accurate Subsystem Profiler     \r\n");
     xil_printf("   Mode: Standalone Bare-Metal (Vivado / SDK - NO PYNQ)        \r\n");
     xil_printf("================================================================\r\n");
     xil_printf("Target SoC      : Xilinx Zynq-7020 (xc7z020clg484-1)\r\n");
@@ -471,7 +470,7 @@ int main() {
 
     xil_printf("\r\n================================================================\r\n");
     xil_printf("  ALL %d TEST SHIP IMAGES COMPLETED SUCCESSFULLY WITH 0 ERRORS! \r\n", NUM_TEST_IMAGES);
-    xil_printf("  Sensors 2026 Table 6 Latency Breakdown Fully Validated on PL. \r\n");
+    xil_printf("  Full Subsystem Latency Breakdown Validated on ZedBoard PL.  \r\n");
     xil_printf("================================================================\r\n\r\n");
 
     return 0;

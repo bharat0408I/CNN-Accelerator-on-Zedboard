@@ -1,8 +1,6 @@
 """
 Golden Fixed-Point (Q15.16) Model and Test Vector Generator
-Faithfully reproducing the specifications from:
-"FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition in Unmanned Surface Vehicles"
-Sensors 2026, 26, 1626.
+Signed 32-bit Q15.16 fixed-point arithmetic, weight serialization, and golden reference convolution.
 """
 
 import numpy as np
@@ -17,7 +15,7 @@ INT32_MAX = 2147483647
 
 def float_to_q1516(val):
     """
-    Implements Equation (5) of paper:
+    Quantizes floating-point values to signed 32-bit Q15.16:
     xfx = sat( round(x * 2^16) )
     """
     scaled = np.round(val * SCALE).astype(np.int64)
@@ -46,7 +44,7 @@ def q1516_mult(a, b):
 
 def serialize_weights(w_array):
     """
-    Implements Equation (6) & (7) of paper:
+    Flattens 4D kernels in C-contiguous DMA burst order:
     Index order: W[o, i, ky, kx]
     idx(o, i, ky, kx) = ((o * Cin + i) * Ky + ky) * Kx + kx
     Equivalent to C-contiguous 1D flattening.
@@ -57,7 +55,7 @@ def serialize_weights(w_array):
 
 def conv2d_q1516(input_fm, weights, biases, stride=1, padding=1):
     """
-    Bit-accurate layer-level convolution matching Equation (1) of the paper:
+    Bit-accurate layer-level 2D discrete convolution in Q15.16:
     input_fm: (Cin, H, W) in int32 Q15.16
     weights: (Cout, Cin, Ky, Kx) in int32 Q15.16
     biases: (Cout,) in int32 Q15.16

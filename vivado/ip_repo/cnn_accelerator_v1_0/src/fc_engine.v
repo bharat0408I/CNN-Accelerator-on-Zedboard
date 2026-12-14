@@ -2,10 +2,6 @@
 // Module: fc_engine.v
 // Description: Fully Connected (FC) Matrix-Vector MAC Acceleration Engine
 //              with Fully Pipelined Synchronous BRAM & DSP Multiply-Accumulate.
-// 
-// Reproduces Section 4.1 & Table 6 of:
-// "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
-// (Sensors 2026, 26, 1626)
 // ============================================================================
 
 `timescale 1ns / 1ps

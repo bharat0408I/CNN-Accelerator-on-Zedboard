@@ -2,10 +2,6 @@
 // Module: axi_lite_regs.v
 // Description: Standard AXI4-Lite Slave Register Bank for Accelerator Control
 //              and Filter Weights in Verilog-2001.
-// 
-// Reproduces Section 4.1 & Figure 5 of:
-// "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
-// (Sensors 2026, 26, 1626)
 // ============================================================================
 
 `timescale 1ns / 1ps

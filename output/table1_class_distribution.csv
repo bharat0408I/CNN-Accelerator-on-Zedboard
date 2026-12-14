@@ -1,8 +1,0 @@
-Class,Number of Crops,Share [%],Train (70%),Val (15%),Test (15%)
-Ore carrier,2200,23.9,1540,330,330
-Bulk cargo carrier,1953,21.2,1367,293,293
-Container ship,1505,16.3,1054,226,225
-General cargo ship,901,9.8,631,135,135
-Fishing boat,2190,23.7,1533,328,329
-Passenger ship,474,5.1,332,71,71
-Total,9223,100.0,6457,1383,1383

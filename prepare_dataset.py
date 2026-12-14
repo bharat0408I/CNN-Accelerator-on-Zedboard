@@ -2,7 +2,6 @@
 High-performance dataset preparation script for SeaShips.
 Parses the 7,000 XML files in SeaShips29, extracts all 9,221 ship bounding boxes,
 resizes them to 224x224, splits them 70/15/15, and saves in PyTorch ImageFolder format.
-Sensors 2026, 26, 1626.
 """
 
 import os
@@ -87,7 +86,7 @@ def build_crops_dataset(annotations_dir, images_dir, output_dir="data_crops"):
     train_df, temp_df = train_test_split(df, test_size=0.30, stratify=df["class"], random_state=42)
     val_df, test_df = train_test_split(temp_df, test_size=0.50, stratify=temp_df["class"], random_state=42)
 
-    # Print Distribution Summary Table (Table 1)
+    # Print Distribution Summary
     summary = []
     for cls_raw, cls_clean in CLASS_MAPPING.items():
         total_cls = (df["class"] == cls_clean).sum()
@@ -115,7 +114,7 @@ def build_crops_dataset(annotations_dir, images_dir, output_dir="data_crops"):
     full_table = pd.concat([sum_df, total_row], ignore_index=True)
     
     print("\n" + "=" * 80)
-    print("TABLE 1: CLASS DISTRIBUTION DERIVED FROM SEASHIPS29")
+    print("SEASHIPS CLASS DISTRIBUTION SUMMARY")
     print("=" * 80)
     print(full_table.to_string(index=False))
 

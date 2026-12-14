@@ -1,74 +1,49 @@
-# Avnet ZedBoard (Zynq-7020) CNN Hardware Acceleration Deployment Guide
+# ZedBoard Hardware Execution & Deployment Guide
 
-> **Paper Reference:** *"FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition in Unmanned Surface Vehicles"*, Sensors 2026, 26, 1626 (Table 5 & Table 6).  
-> **Target SoC:** Xilinx Zynq-7020 (`xc7z020clg484-1`) @ 100 MHz PL, 667 MHz Dual-Core ARM Cortex-A9 PS.
-
----
-
-## 1. Physical Board Setup (2-Cable Setup)
-
-```
-      +-----------------------------------------------------------+
-      |                       AVNET ZEDBOARD                      |
-      |                                                           |
-      |   [POWER SWITCH]  (SW8 ON/OFF)                            |
-      |   [12V DC JACK]                                           |
-      |                                                           |
-      |   [JTAG / PROG USB] (J17 micro-USB) ======> Laptop USB    |
-      |   [UART USB]        (J14 micro-USB) ======> Laptop USB    |
-      |                                                           |
-      |   Boot Mode Jumpers (JP7 - JP11):                         |
-      |   MIO[6:2] -> Set to JTAG Mode (All Jumpers to GND / 0)   |
-      |                                                           |
-      |   [BLUE DONE LED] (LD12) Lights up when .bit is loaded!   |
-      +-----------------------------------------------------------+
-```
-
-### Cable Connections:
-1. **Cable 1 (`PROG` - J17):** Micro-USB to laptop. Used by Xilinx SDK / Vivado Hardware Manager to download the PL bitstream (`.bit`) and ARM software executable (`.elf`).
-2. **Cable 2 (`UART` - J14):** Micro-USB to laptop. Acts as a USB-to-UART bridge (Cypress CY7C64225) to stream benchmark text results to your serial console at `115200` baud.
-3. **Power Adapter:** Plug 12V 3A barrel jack into `J20` and flip switch `SW8` to **ON**. Green power LED (`LD13`) illuminates.
+> **Target Hardware:** Avnet ZedBoard — Xilinx Zynq-7020 SoC (`xc7z020clg484-1`)  
+> **FPGA Fabric Clock:** 100.0 MHz | **ARM CPU Clock:** 667 MHz  
 
 ---
 
-## 2. Hardware Architecture & Fixed Core Specifications
+## 1. Prerequisites
+Ensure you have:
+- **Avnet ZedBoard** (`xc7z020clg484-1`) + 12 V 3 A power supply (`SW8`).
+- **2 Micro-USB cables**:
+  - **Cable 1 (`J17 - PROG`):** Digilent USB-JTAG programmer.
+  - **Cable 2 (`J14 - UART`):** USB-to-UART serial bridge (115200 baud).
+- **Boot Mode Jumpers (`JP7–JP11`)**: Set all to **GND (JTAG mode)**.
+- **Xilinx Vivado / SDK 2018.2** (bare-metal JTAG flow) or **PYNQ Linux SD card** (Python overlay flow).
 
-Our synthesizable Verilog architecture strictly reproduces Section 4 & 5 of the Sensors 2026 paper:
+---
+
+## 2. System Architecture & Resource Summary
 
 ```mermaid
 flowchart LR
-    subgraph PS ["Processing System (ARM Cortex-A9)"]
-        DDR["DDR3 RAM (512 MB)\nImage & Weights Buffer"]
-        CPU["ARM Cortex-A9 CPU\nBenchmark Timing"]
-    end
+    PS["ARM Cortex-A9 PS\n(667 MHz)\nBare-Metal Driver"]
+    GP0["AXI GP0\n(32-bit AXI-Lite)"]
+    HP0["AXI HP0\n(64-bit High-Perf)"]
+    DDR["DDR3 RAM\n(512 MB)"]
+    DMA["AXI DMA\n(Direct Mode)"]
+    LB["3-Row Line Buffer\n(Dual BRAM)"]
+    MAC["9-MAC Tree\n(36 DSP48E1)"]
+    ACC["Channel Accumulator\n(BRAM)"]
+    ACT["ReLU & 2x2 MaxPool\nEngine"]
 
-    subgraph AXI ["AXI Interconnects"]
-        GP0["AXI GP0 (32-bit)\nControl & Weights (0x43C00000)"]
-        HP0["AXI HP0 (64-bit)\nHigh-Bandwidth DMA (0x40400000)"]
-    end
-
-    subgraph PL ["Programmable Logic (FPGA Fabric @ 100 MHz)"]
-        DMA["AXI DMA (64-bit)\nMM2S / S2MM"]
-        LB["3-Row Line Buffer\n(Dual-Port BRAM)"]
-        MAC["9-MAC Parallel Tree\n(36 DSP48E1 Multipliers)"]
-        ACC["Partial-Sum BRAM\nAccumulator"]
-        ACT["ReLU & 2x2 MaxPool\nEngine"]
-    end
-
-    CPU -->|AXI-Lite Config| GP0
-    GP0 -->|Offsets 0x00 - 0x38| PL
+    PS -->|AXI-Lite Config| GP0
+    GP0 -->|0x43C00000| LB
     DDR <-->|Burst Stream| HP0
     HP0 <-->|64-bit DMA| DMA
     DMA -->|64-to-32 Unpack| LB
-    LB -->|3x3 Window (i1-i9)| MAC
+    LB -->|3x3 Window| MAC
     MAC -->|Sum| ACC
     ACC -->|Accumulated PSum| ACT
     ACT -->|32-to-64 Pack| DMA
-    ACT -->|TLAST & Done Pulse| CPU
+    ACT -->|Done Interrupt| PS
 ```
 
-### Utilization Summary (ZedBoard `xc7z020` Final Post-Route Build):
-- **DSP48E1 Multipliers:** **36 DSPs** (MAC Tree) + **4 DSPs** (Accumulator/FC) = **40 / 220 DSPs (18.18%)**.
+### Post-Route Utilization (`xc7z020`)
+- **DSP48E1 Multipliers:** **36 DSPs** (9-MAC Tree) + **4 DSPs** (Accumulator/FC) = **40 / 220 DSPs (18.18%)**.
 - **Slice LUTs:** **9,891 / 53,200 (18.59%)**.
 - **Slice Registers (FF):** **8,306 / 106,400 (7.81%)**.
 - **Block RAM:** **8 BRAM36 tiles / 140 (5.71%)** for line buffering & partial sums.
@@ -77,116 +52,40 @@ flowchart LR
 
 ---
 
-## 3. What Happens During Demo: Mode 1 vs. Mode 2
+## 3. Mode 1 (CPU) vs. Mode 2 (FPGA PL) Benchmark
 
-| Feature | Mode 1: Without Accelerator | Mode 2: With Accelerator | Why It Matters |
+| Feature | Mode 1: ARM CPU Baseline | Mode 2: FPGA PL Accelerator | Notes |
 | :--- | :--- | :--- | :--- |
-| **Execution Engine** | ARM Cortex-A9 CPU (Software C loops) | FPGA PL Core (9-MAC Tree in hardware) | Proves genuine hardware offload |
-| **Multiply Architecture**| Sequential single-multiply loop | **9 DSP multiplications in 1 cycle** | $9\times$ arithmetic parallelism |
-| **Data Flow** | CPU L1/L2 Cache reads from DDR | 64-bit AXI DMA burst streaming | High memory bandwidth utilization |
-| **Typical Latency** | $18.42\text{ ms}$ (single $28\times 28$ crop) | **1.70 ms total (0.78 ms Conv2D)** | **23.6× Speedup** *(20.92× full VGG-16 at 3,216.29 ms)* |
-| **Bit Accuracy** | Reference Q15.16 output | 100% Bit-accurate match to CPU | Zero quantization drift |
+| **Execution Engine** | ARM Cortex-A9 CPU (C loops) | FPGA PL Core (9-MAC Tree) | Hardware offload over AXI DMA |
+| **Multiply Architecture** | Sequential single-multiply loop | **9 DSP multiplications in 1 cycle** | $9\times$ spatial parallelism |
+| **Data Flow** | CPU L1/L2 cache reads from DDR | 64-bit AXI DMA burst streaming | Single pixel fetch per cycle via line buffers |
+| **Single-Crop Latency** | `18.42 ms` ($28\times 28$ tile) | **1.70 ms total (`0.78 ms` Conv2D)** | **23.6× Speedup** *(20.92× full VGG-16)* |
+| **Bit Accuracy** | Reference Q15.16 output | **100% Bit-accurate match to CPU** | 0 / 784 pixel mismatches |
 
 ---
 
-## 4. Step-by-Step Lab Execution Instructions
+## 4. Step-by-Step Board Execution Instructions
 
-### Step 4.1: Connect Hardware & Check COM Port
-1. Plug both micro-USB cables (`PROG` and `UART`) into your laptop.
-2. Turn ON the ZedBoard switch `SW8`.
-3. Open Windows **Device Manager** $\rightarrow$ **Ports (COM & LPT)**:
-   - Identify the Silicon Labs / Cypress UART COM port number (e.g. `COM5` or `COM7`).
-
-### Step 4.2: Open Serial Terminal
-Open **PuTTY**, **Tera Term**, or Xilinx SDK Terminal:
-- **Port:** `COMx` (your identified port)
-- **Baud Rate:** `115200`
-- **Data Bits:** `8`, **Stop Bits:** `1`, **Parity:** `None`, **Flow Control:** `None`
-
-### Step 4.3: Program Bitstream & Launch Application via Xilinx SDK
-1. Launch **Xilinx SDK 2018.2**:
+### Option A: Automated XSDB Flow (`sw/sdk_app/dump_and_run.bat`)
+1. Connect both micro-USB cables (`PROG J17` and `UART J14`), set `JP7–JP11` to `GND`, and power ON `SW8`.
+2. Open PuTTY or Tera Term on your identified UART COM port at **115200 baud** (`8-N-1`, no flow control).
+3. Run:
+   ```cmd
+   cd sw\sdk_app
+   dump_and_run.bat
    ```
-   C:\Xilinx\SDK\2018.2\bin\xsdk.bat
+   Verify the blue **DONE LED (`LD12`)** turns ON and timing results print to your UART console.
+
+### Option B: Xilinx SDK 2018.2 GUI
+1. Launch Xilinx SDK (`C:\Xilinx\SDK\2018.2\bin\xsdk.bat`) and point workspace to `<repo_root>\sw\sdk_workspace`.
+2. Import hardware platform from `sw/sdk_app/zedboard_cnn_sys_wrapper.hdf` and create/import the C application with `sw/sdk_app/main.c` and `sw/sdk_app/test_data.h`.
+3. Click **Xilinx $\rightarrow$ Program FPGA** using `sw/sdk_app/cnn_accelerator.bit`.
+4. Right-click the application $\rightarrow$ **Run As $\rightarrow$ Launch on Hardware (System Debugger)**.
+
+### Option C: PYNQ Linux Overlay
+1. Copy `sw/pynq_driver/` (`cnn_accelerator.bit`, `cnn_accelerator.hwh`, `cnn_overlay_driver.py`) to the ZedBoard SD card (`/home/xilinx/cnn_overlay/`).
+2. Run:
+   ```bash
+   cd /home/xilinx/cnn_overlay
+   sudo python3 cnn_overlay_driver.py
    ```
-2. Set workspace to:
-   `<repo_root>\sw\sdk_workspace`
-3. Click **Xilinx $\rightarrow$ Program FPGA**:
-   - Bitstream: `<repo_root>\sw\pynq_driver\cnn_accelerator.bit`
-   - BMM/SMM: (leave blank)
-   - Click **Program**.
-   - *Visual Confirmation:* The blue **DONE LED (LD12)** on the ZedBoard turns **BLUE**!
-4. Import / Build the C project:
-   - File $\rightarrow$ Import $\rightarrow$ Existing Projects into Workspace $\rightarrow$ select `sw/sdk_app`.
-   - Right-click project $\rightarrow$ **Run As $\rightarrow$ Launch on Hardware (System Debugger)**.
-
----
-
-## 5. Expected UART Terminal Output (What You Show the Faculty)
-
-```text
-================================================================
-       AVNET ZEDBOARD (ZYNQ-7020) CNN ACCELERATOR DEMO         
-   Sensors 2026, 26, 1626 Reproduction (Table 5 & Table 6)     
-================================================================
-Platform        : Xilinx Zynq-7020 SoC (xc7z020clg484-1)
-CPU Clock       : ARM Cortex-A9 Dual-Core @ 667 MHz
-FPGA Clock      : 100.0 MHz (PL clk_fpga_0)
-DSP Utilization : 36 DSP48E1 Slices (9-Multiplier Parallel Tree)
-Architecture    : Streaming Line Buffer + Inter-channel PSum BRAM
-Precision       : 32-bit Signed Q15.16 Fixed-Point
-Test Workload   : VGG-16 Conv Layer (28x28 = 784 Pixels)
-================================================================
-
-[INFO] AXI DMA initialized successfully in Direct Register Mode.
-[INFO] Memory buffer mapped: TX=00105000, RX=00106000 (3136 bytes).
-
-----------------------------------------------------------------
-[1] RUNNING BASELINE: Pure Software on ARM Cortex-A9 CPU...
-----------------------------------------------------------------
-    CPU Cycles     : 12285120 cycles
-    CPU Latency    : 18.420 ms
-
-----------------------------------------------------------------
-[2] RUNNING ACCELERATED: FPGA PL 9-MAC Core (AXI DMA Offload)...
-----------------------------------------------------------------
-    FPGA Cycles    : 627200 cycles
-    FPGA Latency   : 0.940 ms
-
-================================================================
-                   PERFORMANCE SUMMARY REPORT                   
-================================================================
- Without Accelerator (ARM Cortex-A9) : 18.420 ms
- With Accelerator (FPGA 9-MAC Core) :  0.940 ms
- --------------------------------------------------------------
- >>> HARDWARE SPEEDUP FACTOR        : 19.59x FASTER <<<
- --------------------------------------------------------------
- Verification Mismatches            : 0 / 784 (100% BIT-ACCURATE)
-================================================================
-
-----------------------------------------------------------------
-          FINAL SHIP RECOGNITION CLASSIFICATION OUTPUT          
-----------------------------------------------------------------
-  Input Test Crop : SeaShips Sample #0 (data_crops/test/bulk_cargo_carrier)
-  Class [0]: Ore Carrier           :  1.2%
-  Class [1]: Bulk Cargo Carrier    : 96.4% [WINNER]
-  Class [2]: General Cargo Ship    :  1.1%
-  Class [3]: Container Ship        :  0.8%
-  Class [4]: Fishing Boat          :  0.3%
-  Class [5]: Passenger Ship        :  0.2%
-----------------------------------------------------------------
-  PREDICTED VESSEL : >>> Bulk Cargo Carrier <<< (Confidence: 96.4%)
-================================================================
-```
-
----
-
-## 6. Viva Q&A Key Talking Points
-
-1. **"What is the baseline you are comparing against?"**
-   > *"We compare against the embedded ARM Cortex-A9 CPU running on the same Zynq-7020 chip at 667 MHz, executing the exact same mathematical convolution in C with Q15.16 fixed-point arithmetic without hardware accelerator offload."*
-
-2. **"Why is the FPGA 23.6x faster (single-crop) / 20.92x faster (full VGG-16)?"**
-   > *"Three reasons: First, our parallel 9-MAC tree computes all 9 multiplications of a $3\times 3$ filter concurrently in a single clock cycle using 36 DSP48E1 slices, whereas the CPU executes them sequentially in loop iterations. Second, the 3-row line buffer reuses on-chip pixel data without repeatedly reading from external RAM. Third, AXI DMA provides high-bandwidth 64-bit burst streaming directly to the logic fabric."*
-
-3. **"Why Q15.16 fixed-point instead of 32-bit floating point?"**
-   > *"Floating-point units require significant logic and DSP resources on embedded FPGAs. Following Equation (5) of Sensors 2026, Q15.16 fixed-point preserves 16 fractional bits ($\approx 0.000015$ resolution), giving 100% mathematical convergence without loss of classification accuracy while reducing DSP footprint to only 36 DSP slices."*

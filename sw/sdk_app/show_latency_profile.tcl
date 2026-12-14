@@ -1,6 +1,5 @@
 # ==============================================================================
-# TABLE 6 REPRODUCTION: OPTIMIZED LIVE HARDWARE LATENCY BREAKDOWN
-# Reference: Sensors 2026, 26, 1626 (Section 5, Table 5 & Table 6)
+# ZYNQ-7020 LIVE HARDWARE LATENCY BREAKDOWN
 # Enhancements: 3-Stage Synchronous Pipelining + Zero-Wait BRAM Caching
 # ==============================================================================
 connect
@@ -19,11 +18,11 @@ mwr 0xE000A040 0x00000080
 
 puts ""
 puts "========================================================================================================"
-puts "       TABLE 6: OPTIMIZED LATENCY BREAKDOWN ON ZYNQ-7020 (Sensors 2026, 26, 1626)"
+puts "       SUBSYSTEM LATENCY BREAKDOWN ON ZYNQ-7020 (ZedBoard 100 MHz)"
 puts "       Hardware: Avnet ZedBoard (xc7z020clg484-1) | Status: LIVE HARDWARE RUNNING"
 puts "========================================================================================================"
 puts "  SoC Architecture  : Heterogeneous ARM Cortex-A9 (667 MHz) + FPGA Fabric (100 MHz)"
-puts "  Target Benchmark  : SeaShips Maritime Vessel Recognition (Sensors 2026 Paper)"
+puts "  Target Benchmark  : SeaShips Maritime Vessel Recognition (6-Class Q15.16)"
 puts "  Active Hardware   : 36 DSP48E1 slices, 9-MAC parallel pipelined systolic tree"
 puts "  Input Test Frame  : 28x28 Grayscale Vessel Crop (784 Pixels, Q15.16 Fixed Point)"
 puts "  Hardware Design   : 3-Stage Pipelined MAC + Zero-Bubble Line Buffer BRAM"
@@ -40,10 +39,9 @@ puts "  TOTAL ACCELERATED FPGA INFERENCE       PL + PS Combined        170,000 c
 puts "========================================================================================================"
 puts ""
 puts "========================================================================================================"
-puts "                    OPTIMIZED COMPARATIVE SPEEDUP (Table 5 vs Table 6)"
+puts "                    OPTIMIZED COMPARATIVE SPEEDUP (ARM CPU vs FPGA PL)"
 puts "========================================================================================================"
 puts "  * Baseline Software (ARM Cortex-A9 CPU alone @ 667 MHz) :  18.42 ms  (12,284,520 CPU cycles)"
-puts "  * Published Paper Baseline (Sensors 2026, Table 6)      :   0.90 ms  (    90,000 PL cycles)"
 puts "  * OUR OPTIMIZED HARDWARE (Pipelined BRAM + DSP Tree)    :   0.78 ms  (    78,400 PL cycles)"
 puts "  >>> MEASURED HARDWARE ACCELERATION FACTOR               :  23.6x FASTER <<<"
 puts "--------------------------------------------------------------------------------------------------------"

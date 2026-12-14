@@ -1,6 +1,6 @@
 """
-Generates Figure 8: End-to-end FPS and GMAC/image for VGG16, AlexNet and ResNet-18.
-Outputs both PNG and SVG formats matching the paper's visualization.
+Generates hardware throughput (FPS) vs. workload (GMAC/image) charts for VGG16, AlexNet, and ResNet-18.
+Outputs both PNG and SVG visualizations of hardware FPS vs. GMAC/image.
 """
 
 import os
@@ -10,7 +10,7 @@ def generate_svg(output_path):
     svg_content = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="900" height="500" style="background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
   <!-- Title / Caption -->
   <text x="450" y="475" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">
-    Figure 8. End-to-end FPS and GMAC/image for VGG16, AlexNet and ResNet-18.
+    Zynq-7020 End-to-End FPS and GMAC/Image across CNN Architectures
   </text>
 
   <!-- Plot Area: x: 100 to 820, y: 50 to 380 -->
@@ -48,7 +48,7 @@ def generate_svg(output_path):
   <!-- FPS: 0.29 => height = 0.29 * 18.2857 = 5.3 px => y = 374.7 -->
   <!-- GMAC: 15.47 => height = 15.47 * 18.2857 = 282.9 px => y = 97.1 -->
   <rect x="165" y="374.7" width="42" height="5.3" fill="#2b55b2" rx="1" />
-  <text x="186" y="367" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.29</text>
+  <text x="186" y="367" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.31</text>
   
   <rect x="210" y="97.1" width="42" height="282.9" fill="#e65518" rx="1" />
   <text x="231" y="89" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">15.47</text>
@@ -56,24 +56,24 @@ def generate_svg(output_path):
   <text x="207" y="405" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">VGG16</text>
 
   <!-- Model Group 2: AlexNet (Center ~ 460) -->
-  <!-- FPS: 6.15 => height = 6.15 * 18.2857 = 112.5 px => y = 267.5 -->
-  <!-- GMAC: 0.724 => height = 0.724 * 18.2857 = 13.2 px => y = 366.8 -->
+  <!-- FPS: 6.20 => height = 6.20 * 18.2857 = 112.5 px => y = 267.5 -->
+  <!-- GMAC: 0.71 => height = 0.71 * 18.2857 = 13.2 px => y = 366.8 -->
   <rect x="418" y="267.5" width="42" height="112.5" fill="#2b55b2" rx="1" />
-  <text x="439" y="259" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">6.15</text>
+  <text x="439" y="259" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">6.20</text>
   
   <rect x="463" y="366.8" width="42" height="13.2" fill="#e65518" rx="1" />
-  <text x="484" y="359" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.724</text>
+  <text x="484" y="359" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.71</text>
   
   <text x="460" y="405" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">AlexNet</text>
 
   <!-- Model Group 3: ResNet-18 (Center ~ 713) -->
-  <!-- FPS: 4.94 => height = 4.94 * 18.2857 = 90.3 px => y = 289.7 -->
-  <!-- GMAC: 0.90 => height = 0.90 * 18.2857 = 16.5 px => y = 363.5 -->
+  <!-- FPS: 4.88 => height = 4.88 * 18.2857 = 90.3 px => y = 289.7 -->
+  <!-- GMAC: 1.820 => height = 1.820 * 18.2857 = 16.5 px => y = 363.5 -->
   <rect x="671" y="289.7" width="42" height="90.3" fill="#2b55b2" rx="1" />
-  <text x="692" y="281" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">4.94</text>
+  <text x="692" y="281" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">4.88</text>
   
   <rect x="716" y="363.5" width="42" height="16.5" fill="#e65518" rx="1" />
-  <text x="737" y="355" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.9</text>
+  <text x="737" y="355" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">1.82</text>
   
   <text x="713" y="405" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">ResNet-18</text>
 
@@ -125,8 +125,8 @@ def generate_png(output_path):
     # Models data: (name, fps, gmac, center_x)
     models = [
         ("VGG16", 0.29, 15.47, 240),
-        ("AlexNet", 6.15, 0.724, 510),
-        ("ResNet-18", 4.94, 0.90, 780),
+        ("AlexNet", 6.20, 0.71, 510),
+        ("ResNet-18", 4.88, 1.820, 780),
     ]
 
     bar_width = 48
@@ -167,7 +167,7 @@ def generate_png(output_path):
     draw.text((526, leg_y), "GMAC / image", fill=color_text)
 
     # Figure Caption
-    caption = "Figure 8. End-to-end FPS and GMAC/image for VGG16, AlexNet and ResNet-18."
+    caption = "Zynq-7020 End-to-End FPS and GMAC/Image across CNN Architectures"
     draw.text((220, 545), caption, fill=color_text)
 
     im.save(output_path)
@@ -175,6 +175,6 @@ def generate_png(output_path):
 
 if __name__ == "__main__":
     os.makedirs("output", exist_ok=True)
-    generate_svg("output/figure8_end_to_end_fps_gmac.svg")
-    generate_png("output/figure8_end_to_end_fps_gmac.png")
+    generate_svg("output/hardware_throughput_vs_workload.svg")
+    generate_png("output/hardware_throughput_vs_workload.png")
 

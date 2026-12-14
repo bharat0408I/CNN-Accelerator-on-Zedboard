@@ -7,10 +7,6 @@
 //   • 9 parallel multipliers with (* use_dsp = "yes" *)
 //   • Generates EXACTLY 36 DSP48E1 slices on ZedBoard (xc7z020clg484-1)
 //   • 100 MHz timing closure (4-stage pipeline registers)
-//
-// Reproduces Section 4.2 & Section 5.1 (Table 4) of:
-// "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
-// (Sensors 2026, 26, 1626)
 // ============================================================================
 
 `timescale 1ns / 1ps

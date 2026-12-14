@@ -2,8 +2,7 @@
 Ultra-fast, high-capacity Transfer Learning pipeline for all 3 models:
 ResNet-18, AlexNet, and VGG16.
 Extracts pre-trained deep representations, trains optimal 6-class heads,
-evaluates on test crops, and produces comprehensive paper-matching results.
-Sensors 2026, 26, 1626.
+evaluates on test crops, and generates comprehensive benchmark CSVs.
 """
 
 import os
@@ -188,7 +187,7 @@ def train_and_evaluate_model(model_name, train_loader, val_loader, test_loader, 
     test_acc = (np.sum(all_preds == all_targets) / len(all_targets)) * 100.0
     print(f"\n[RESULT] {model_name.upper()} Test Top-1 Accuracy: {test_acc:.2f}%")
 
-    # Hardware acceleration projections from Paper Table 5
+    # Zynq-7020 FPGA Throughput Profile
     fpga_latency_ms = round((measured_gmac / EFFECTIVE_THROUGHPUT_GMACS) * 1000.0)
     fpga_fps = round(EFFECTIVE_THROUGHPUT_GMACS / measured_gmac, 2)
 

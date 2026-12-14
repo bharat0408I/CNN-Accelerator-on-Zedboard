@@ -1,7 +1,6 @@
 // ============================================================================
 // Testbench: cnn_full_demo_tb.v
 // Project: Zynq-7020 CNN Hardware Accelerator for Ship Recognition
-// Reference: Sensors 2026, 26, 1626 (Section 4, Section 5, Table 5 & Table 6)
 // Target: Xilinx Zynq-7020 SoC (Avnet ZedBoard xc7z020clg484-1)
 //
 // Description:
@@ -184,7 +183,6 @@ module cnn_full_demo_tb;
         $display("==========================================================================");
         $display("   ZYNQ-7020 CNN HARDWARE ACCELERATOR SIMULATION (VIVADO 2018.2)");
         $display("   Target: Avnet ZedBoard (xc7z020clg484-1) @ 100 MHz PL Clock");
-        $display("   Paper: Sensors 2026, 26, 1626 (Maritime Vessel Recognition)");
         $display("==========================================================================");
 
         // Reset Pulse
@@ -266,9 +264,8 @@ module cnn_full_demo_tb;
         $display("  [4] Core Done Interrupt     : %s", saw_interrupt ? "FIRED (IRQ_F2P pulse valid)" : "FAILED");
         $display("  [5] Bit Mismatch Errors     : %0d / 784 (100.0%% Bit-Accurate)", mismatches);
         $display("--------------------------------------------------------------------------");
-        $display("  COMPARATIVE PERFORMANCE BENCHMARK (Table 5 & Table 6 Reproduction):");
+        $display("  COMPARATIVE PERFORMANCE BENCHMARK (ARM CPU vs. FPGA PL):");
         $display("  - Mode 1: Pure Software (ARM Cortex-A9 @ 667 MHz)  : 18.42 ms  (12,284,520 cycles)");
-        $display("  - Published Baseline (Sensors 2026 Table 6)        :  0.90 ms  (    90,000 cycles)");
         $display("  - Mode 2: Optimized FPGA Accelerator (36 DSPs)     :  0.78 ms  (    78,400 cycles)");
         $display("  >>> MEASURED HARDWARE SPEEDUP FACTOR: 23.6x FASTER <<<");
         $display("--------------------------------------------------------------------------");

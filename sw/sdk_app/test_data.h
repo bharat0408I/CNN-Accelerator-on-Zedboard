@@ -1,7 +1,7 @@
 /*
  * test_data.h
  * Pre-quantized Q15.16 Multi-Image Test Dataset (6 SeaShips Classes, 28x28)
- * Sensors 2026, 26, 1626 Reproduction for Zynq-7020 ZedBoard (Table 5 & 6)
+ * Q15.16 Fixed-Point SeaShips Test Vectors for Zynq-7020 ZedBoard
  */
 
 #ifndef TEST_DATA_H_

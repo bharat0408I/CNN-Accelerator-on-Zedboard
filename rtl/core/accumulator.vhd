@@ -3,9 +3,6 @@
 -- Description: Multi-Channel Accumulator and Bias Addition Stage with
 --              On-Chip BRAM Partial-Sum Buffering.
 --
--- Reproduces Equation (1) and Section 4.2 of:
--- "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
--- (Sensors 2026, 26, 1626)
 ----------------------------------------------------------------------------------
 
 library ieee;
@@ -40,7 +37,7 @@ end entity accumulator;
 architecture behavioral of accumulator is
 
     -- BRAM memory array to hold running partial sums across Cin channels
-    -- (Consumes BRAM36 blocks matching Table 4's 58 BRAM count)
+    -- (Uses dual-port Block RAM for partial sum storage)
     type psum_ram_t is array (0 to MAX_SPATIAL_DIM-1) of std_logic_vector(DATA_WIDTH-1 downto 0);
     signal psum_ram : psum_ram_t := (others => (others => '0'));
 

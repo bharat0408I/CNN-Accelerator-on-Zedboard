@@ -2,10 +2,6 @@
 // Module: cnn_accelerator_top.v
 // Description: Top-Level CNN Accelerator Core for ZedBoard (xc7z020clg484-1)
 //              Synthesizable in standard Verilog-2001.
-// 
-// Reproduces the complete system architecture of:
-// "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
-// (Sensors 2026, 26, 1626)
 // ============================================================================
 
 `timescale 1ns / 1ps

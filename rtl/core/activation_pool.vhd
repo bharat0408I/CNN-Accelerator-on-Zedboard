@@ -3,9 +3,6 @@
 -- Description: Integrated ReLU Activation and 2x2 Max-Pooling Engine
 --              with Stride 2 Support.
 --
--- Reproduces Section 4.2 & Section 5.1 of:
--- "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
--- (Sensors 2026, 26, 1626)
 ----------------------------------------------------------------------------------
 
 library ieee;

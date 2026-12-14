@@ -1,6 +1,6 @@
 # Full Verilog Vivado Project & Hardware Deployment Guide
 **Target Platform:** Xilinx Zynq-7020 SoC (`xc7z020clg484-1`) on Avnet ZedBoard  
-**Academic Reference:** MDPI Sensors 2026, 26, 1626 Reproduction  
+**Architecture:** Signed 32-bit Q15.16 Fixed-Point 9-MAC Core @ 100 MHz  
 
 ---
 
@@ -50,5 +50,5 @@
 1. Open Xilinx SDK. Workspace: `sw/sdk_app`.
 2. Ensure `cnn_demo_app` has `sw_app/main.c` and `sw_app/test_data.h`.
 3. Right-click `cnn_demo_app` -> **Run As -> Launch on Hardware (System Debugger)**.
-4. The console prints the **23.6x single-crop / 20.92x full VGG-16 speedup**, **0 mismatches**, and live **Table 6** breakdown!
+4. The console prints the **23.6x single-crop / 20.92x full VGG-16 speedup**, **0 mismatches**, and live **Subsystem Latency Breakdown** breakdown!
 

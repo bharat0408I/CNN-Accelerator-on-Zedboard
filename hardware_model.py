@@ -1,8 +1,5 @@
 """
-Hardware analytical throughput, latency, and power model.
-Reproduces Table 5, Table 6, and performance equations from:
-'FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition in Unmanned Surface Vehicles'
-Sensors 2026, 26, 1626.
+Hardware throughput, latency, power, and subsystem breakdown model for Zynq-7020 ZedBoard.
 """
 
 import pandas as pd
@@ -10,7 +7,6 @@ import pandas as pd
 # Hardware Platform Constants (Xilinx Zynq-7020 @ 100 MHz — Post-Route Implementation)
 CLOCK_FREQ_MHZ = 100.0
 PL_ON_CHIP_POWER_W = 1.797
-PAPER_POWER_W = 2.04
 EFFECTIVE_THROUGHPUT_GMACS = 4.45  # GMAC/s
 EFFECTIVE_THROUGHPUT_GOPS = 2.0 * EFFECTIVE_THROUGHPUT_GMACS  # 8.9 GOP/s (1 MAC = 2 OPS)
 ENERGY_EFFICIENCY_GMACS_PER_W = EFFECTIVE_THROUGHPUT_GMACS / PL_ON_CHIP_POWER_W  # 2.48 GMAC/s/W
@@ -23,10 +19,10 @@ MODELS_MEASURED = {
     "VGG16": {"gmac": 15.466, "lat_ms": 3216.29, "fps": 0.31},
 }
 
-def calculate_table5_performance():
+def get_model_benchmark_table():
     """
     Returns measured end-to-end Latency (ms) and FPS for each model
-    aligned with Final Report Table 4.4 (vs. Sensors 2026 Table 5).
+    measured on Xilinx Zynq-7020 ZedBoard @ 100 MHz.
     """
     results = []
     for model_name, stats in MODELS_MEASURED.items():
@@ -38,10 +34,10 @@ def calculate_table5_performance():
         })
     return pd.DataFrame(results)
 
-def get_table6_vgg16_breakdown():
+def get_vgg16_latency_breakdown():
     """
     Returns the measured full-scale VGG-16 latency breakdown on ZedBoard
-    aligned with Final Report Table 4.6 (vs. Sensors 2026 Table 6).
+    across FPGA PL and ARM PS pipeline stages.
     """
     breakdown = [
         {"Component": "Conv + Pool Layers (13 blocks, PL)", "Latency [ms]": 1328.64, "Share [%]": 41.31},
@@ -61,15 +57,15 @@ def get_table6_vgg16_breakdown():
     return pd.concat([df, total_row], ignore_index=True)
 
 if __name__ == "__main__":
-    t5 = calculate_table5_performance()
+    t5 = get_model_benchmark_table()
     print("=" * 80)
-    print("TABLE 5: End-to-end latency and throughput of the proposed accelerator")
+    print("MULTI-MODEL ZYNQ-7020 LATENCY & THROUGHPUT BENCHMARKS")
     print(f"Platform: Zynq-7020 @ {CLOCK_FREQ_MHZ} MHz | Throughput: {EFFECTIVE_THROUGHPUT_GMACS} GMAC/s ({EFFECTIVE_THROUGHPUT_GOPS} GOP/s) | Power: {PL_ON_CHIP_POWER_W} W")
     print("=" * 80)
     print(t5.to_string(index=False))
     
     print("\n" + "=" * 80)
-    print("TABLE 6: Latency breakdown for a VGG16 inference")
+    print("FULL VGG-16 SUBSYSTEM LATENCY BREAKDOWN")
     print("=" * 80)
-    t6 = get_table6_vgg16_breakdown()
+    t6 = get_vgg16_latency_breakdown()
     print(t6.to_string(index=False))

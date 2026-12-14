@@ -2,10 +2,6 @@
 // Module: accumulator.v
 // Description: Multi-Channel Accumulator and Bias Addition Stage with
 //              On-Chip BRAM Partial-Sum Buffering in Verilog-2001.
-// 
-// Reproduces Equation (1) and Section 4.2 of:
-// "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
-// (Sensors 2026, 26, 1626)
 // ============================================================================
 
 `timescale 1ns / 1ps

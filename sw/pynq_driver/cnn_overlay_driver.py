@@ -1,8 +1,6 @@
 """
 PYNQ Python 3 Runtime Driver for CNN Accelerator on Zynq-7020
-Reproduces Section 4.4, Section 4.5 & Table 6 of:
-"FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
-(Sensors 2026, 26, 1626)
+Controls AXI-Lite registers and AXI4-Stream DMA burst transfers for Q15.16 CNN inference.
 """
 
 import time
@@ -93,7 +91,7 @@ class ZynqCNNAccelerator:
 
     def run_inference_alexnet(self, input_image_q16):
         """
-        Runs layer-by-layer AlexNet inference matching Table 5 & Table 6.
+        Runs layer-by-layer AlexNet inference on the Zynq-7020 PL accelerator.
         """
         print("[RUN] Starting AlexNet inference on Zynq-7020 PL...")
         total_time_ms = 0.0

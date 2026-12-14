@@ -8,9 +8,6 @@
 --   • Generates exactly 36 DSP48E1 slices (4 DSPs per 32x32 multiplier)
 --   • 100 MHz timing closure on Zynq-7020 (4 pipeline register stages)
 --
--- Reproduces Section 4.2 & Section 5.1 (Table 4) of:
--- "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
--- (Sensors 2026, 26, 1626)
 ----------------------------------------------------------------------------------
 
 library ieee;

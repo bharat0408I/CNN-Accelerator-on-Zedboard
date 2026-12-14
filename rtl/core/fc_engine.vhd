@@ -3,9 +3,6 @@
 -- Description: Fully Connected (FC) Matrix-Vector MAC Acceleration Engine
 --              with On-Chip Activation Vector Buffering and Q15.16 Arithmetic.
 --
--- Reproduces Section 4.1 & Table 6 of:
--- "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
--- (Sensors 2026, 26, 1626)
 ----------------------------------------------------------------------------------
 
 library ieee;

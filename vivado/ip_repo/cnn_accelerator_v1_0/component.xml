@@ -990,7 +990,7 @@
       <xilinx:taxonomies>
         <xilinx:taxonomy>/CNN_Acceleration</xilinx:taxonomy>
       </xilinx:taxonomies>
-      <xilinx:displayName>Zynq-7020 USV CNN Accelerator (Sensors 2026)</xilinx:displayName>
+      <xilinx:displayName>Zynq-7020 USV CNN Accelerator</xilinx:displayName>
       <xilinx:definitionSource>package_project</xilinx:definitionSource>
       <xilinx:coreRevision>1</xilinx:coreRevision>
       <xilinx:coreCreationDateTime>2026-11-12T19:28:27Z</xilinx:coreCreationDateTime>

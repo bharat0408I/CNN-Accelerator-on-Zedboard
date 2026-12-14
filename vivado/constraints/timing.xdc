@@ -2,7 +2,6 @@
 # Timing Constraints: timing.xdc
 # Target: Avnet ZedBoard (xc7z020clg484-1) @ 100.0 MHz
 # Design: Zynq-7020 CNN Hardware Accelerator System
-# Reference: Sensors 2026, 26, 1626 (Section 5)
 # ==============================================================================
 
 # Static configuration registers written once by CPU prior to streaming

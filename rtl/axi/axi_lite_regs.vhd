@@ -10,9 +10,6 @@
 --   • Reg 3 (0x0C): Layer Config (bit 0: pad_en, bit 1: pool_en, bit 2: relu_en, [4:3]: mode)
 --   • Reg 4 (0x10): Base Addresses / Status
 --
--- Reproduces Section 4.1 & Figure 5 of:
--- "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
--- (Sensors 2026, 26, 1626)
 ----------------------------------------------------------------------------------
 
 library ieee;

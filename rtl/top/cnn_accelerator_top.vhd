@@ -12,9 +12,6 @@
 --   • Fully Connected (FC) acceleration engine
 --   • 100 MHz target operating frequency
 --
--- Reproduces the complete system architecture of:
--- "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
--- (Sensors 2026, 26, 1626)
 ----------------------------------------------------------------------------------
 
 library ieee;

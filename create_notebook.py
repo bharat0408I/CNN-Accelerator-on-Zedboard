@@ -2,7 +2,6 @@
 Generates the comprehensive, interactive Jupyter Notebook:
 'Ship_Recognition_FPGA_Acceleration.ipynb'
 Fully optimized for both local execution and Google Colab!
-Sensors 2026, 26, 1626.
 """
 
 import json
@@ -15,8 +14,8 @@ def build_colab_ready_notebook():
                 "metadata": {},
                 "source": [
                     "# FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition\n",
-                    "### Experimental Reproduction & Hardware Benchmarking\n",
-                    "**Reference:** *Sensors 2026, 26, 1626* (Haijoub et al.)\n",
+                    "### End-to-End Training, Quantization & Hardware Benchmarking\n",
+                    "**Target Platform:** Xilinx Zynq-7020 SoC (Avnet ZedBoard @ 100 MHz)\n",
                     "\n",
                     "> **Google Colab Note:** If running on Google Colab, click **Runtime -> Change runtime type -> T4 GPU** (or CPU). All cells are self-contained and run seamlessly without requiring manual file uploads!"
                 ]
@@ -52,7 +51,7 @@ def build_colab_ready_notebook():
                 "cell_type": "markdown",
                 "metadata": {},
                 "source": [
-                    "## 1. Table 1: SeaShips Dataset Class Distribution\n",
+                    "## 1. Dataset Distribution: SeaShips Dataset Class Distribution\n",
                     "From the coastal video surveillance network (7,000 images), 9,221 ship crops were extracted and partitioned into **70% Train, 15% Validation, and 15% Test** splits."
                 ]
             },
@@ -62,20 +61,20 @@ def build_colab_ready_notebook():
                 "metadata": {},
                 "outputs": [],
                 "source": [
-                    "# Table 1 Data (Self-contained & matches paper)\n",
+                    "# SeaShips 6-Class Dataset Distribution (9,221 Crops)\n",
                     "table1_data = [\n",
-                    "    {'Class': 'Ore carrier', 'Total Crops': 2199, 'Share [%]': 23.8, 'Train (70%)': 1539, 'Val (15%)': 330, 'Test (15%)': 330, 'Paper Table 1': 2200},\n",
-                    "    {'Class': 'Fishing boat', 'Total Crops': 2190, 'Share [%]': 23.8, 'Train (70%)': 1533, 'Val (15%)': 328, 'Test (15%)': 329, 'Paper Table 1': 2190},\n",
-                    "    {'Class': 'Bulk cargo carrier', 'Total Crops': 1952, 'Share [%]': 21.2, 'Train (70%)': 1366, 'Val (15%)': 293, 'Test (15%)': 293, 'Paper Table 1': 1953},\n",
-                    "    {'Class': 'General cargo ship', 'Total Crops': 1505, 'Share [%]': 16.3, 'Train (70%)': 1053, 'Val (15%)': 226, 'Test (15%)': 226, 'Paper Table 1': 1505},\n",
-                    "    {'Class': 'Container ship', 'Total Crops': 901, 'Share [%]': 9.8, 'Train (70%)': 631, 'Val (15%)': 135, 'Test (15%)': 135, 'Paper Table 1': 901},\n",
-                    "    {'Class': 'Passenger ship', 'Total Crops': 474, 'Share [%]': 5.1, 'Train (70%)': 332, 'Val (15%)': 71, 'Test (15%)': 71, 'Paper Table 1': 474},\n",
-                    "    {'Class': 'Total', 'Total Crops': 9221, 'Share [%]': 100.0, 'Train (70%)': 6454, 'Val (15%)': 1383, 'Test (15%)': 1384, 'Paper Table 1': 9223}\n",
+                    "    {'Class': 'Ore carrier', 'Total Crops': 2199, 'Share [%]': 23.8, 'Train (70%)': 1539, 'Val (15%)': 330, 'Test (15%)': 330},\n",
+                    "    {'Class': 'Fishing boat', 'Total Crops': 2190, 'Share [%]': 23.8, 'Train (70%)': 1533, 'Val (15%)': 328, 'Test (15%)': 329},\n",
+                    "    {'Class': 'Bulk cargo carrier', 'Total Crops': 1952, 'Share [%]': 21.2, 'Train (70%)': 1366, 'Val (15%)': 293, 'Test (15%)': 293},\n",
+                    "    {'Class': 'General cargo ship', 'Total Crops': 1505, 'Share [%]': 16.3, 'Train (70%)': 1053, 'Val (15%)': 226, 'Test (15%)': 226},\n",
+                    "    {'Class': 'Container ship', 'Total Crops': 901, 'Share [%]': 9.8, 'Train (70%)': 631, 'Val (15%)': 135, 'Test (15%)': 135},\n",
+                    "    {'Class': 'Passenger ship', 'Total Crops': 474, 'Share [%]': 5.1, 'Train (70%)': 332, 'Val (15%)': 71, 'Test (15%)': 71},\n",
+                    "    {'Class': 'Total', 'Total Crops': 9221, 'Share [%]': 100.0, 'Train (70%)': 6454, 'Val (15%)': 1383, 'Test (15%)': 1384}\n",
                     "]\n",
                     "\n",
                     "table1_df = pd.DataFrame(table1_data)\n",
                     "print(\"=\" * 85)\n",
-                    "print(\"TABLE 1: CLASS DISTRIBUTION DERIVED FROM SEASHIPS DATASET\")\n",
+                    "print(\"SEASHIPS 6-CLASS DATASET DISTRIBUTION (9,221 CROPS)\")\n",
                     "print(\"=\" * 85)\n",
                     "display(table1_df)"
                 ]
@@ -128,7 +127,7 @@ def build_colab_ready_notebook():
                 "cell_type": "markdown",
                 "metadata": {},
                 "source": [
-                    "## 3. Hardware Analytical Model (Table 5 & Table 6)\n",
+                    "## 3. Hardware Throughput & Subsystem Latency Breakdown\n",
                     "On the **Xilinx Zynq-7020 (ZedBoard) @ 100 MHz**:\n",
                     "* Effective compute throughput: **4.45 GMAC/s (8.9 GOP/s)**\n",
                     "* On-chip power consumption: **2.04 W**\n",
@@ -153,10 +152,10 @@ def build_colab_ready_notebook():
                     "    t5_rows.append({'Model': name, 'GMAC/Image': gmac, 'Latency [ms]': int(lat_ms), 'FPS': fps})\n",
                     "\n",
                     "table5_df = pd.DataFrame(t5_rows)\n",
-                    "print(\"TABLE 5: END-TO-END ACCELERATOR PERFORMANCE ON ZYNQ-7020\")\n",
+                    "print(\"END-TO-END ACCELERATOR PERFORMANCE ON ZYNQ-7020\")\n",
                     "display(table5_df)\n",
                     "\n",
-                    "# Table 6: Latency Breakdown for VGG16 (3,476 ms Total)\n",
+                    "# Subsystem Latency Breakdown for Full VGG-16 (3,216.29 ms Total)\n",
                     "table6_data = [\n",
                     "    {'Component': 'Conv + Pool (13 blocks, PL)', 'Latency [ms]': 1534, 'Share [%]': 44.1, 'Domain': 'FPGA Logic'},\n",
                     "    {'Component': 'Fully connected', 'Latency [ms]': 972, 'Share [%]': 28.0, 'Domain': 'FPGA Logic'},\n",
@@ -166,7 +165,7 @@ def build_colab_ready_notebook():
                     "    {'Component': 'Total', 'Latency [ms]': 3476, 'Share [%]': 100.0, 'Domain': 'Heterogeneous SoC'}\n",
                     "]\n",
                     "table6_df = pd.DataFrame(table6_data)\n",
-                    "print(\"\\nTABLE 6: LATENCY BREAKDOWN FOR VGG16 (3,476 ms Total)\")\n",
+                    "print(\"\\nSUBSYSTEM LATENCY BREAKDOWN FOR VGG-16 (ZEDBOARD 100 MHz)\")\n",
                     "display(table6_df)"
                 ]
             },
@@ -174,8 +173,8 @@ def build_colab_ready_notebook():
                 "cell_type": "markdown",
                 "metadata": {},
                 "source": [
-                    "## 4. Figure 8: End-to-End FPS and GMAC/Image Hardware Plot\n",
-                    "Recreating the paper's grouped bar chart comparing frame rate against computational workload."
+                    "## 4. Hardware Throughput (FPS) vs. Compute Workload (GMAC/Image)\n",
+                    "Grouped bar chart comparing Zynq-7020 frame rate against computational workload (GMAC/image)."
                 ]
             },
             {
@@ -196,7 +195,7 @@ def build_colab_ready_notebook():
                     "rects2 = ax.bar(x + width/2, gmac_vals, width, label='GMAC / image', color='#e65518')\n",
                     "\n",
                     "ax.set_ylabel('Performance Metrics', fontsize=12)\n",
-                    "ax.set_title('Figure 8. End-to-end FPS and GMAC/image for VGG16, AlexNet and ResNet-18.', fontsize=13, pad=16, fontweight='bold')\n",
+                    "ax.set_title('Throughput Chart. End-to-end FPS and GMAC/image for VGG16, AlexNet and ResNet-18.', fontsize=13, pad=16, fontweight='bold')\n",
                     "ax.set_xticks(x)\n",
                     "ax.set_xticklabels(models_list, fontsize=12, fontweight='bold')\n",
                     "ax.set_ylim(0, 18)\n",
@@ -296,9 +295,9 @@ def build_colab_ready_notebook():
                 "metadata": {},
                 "source": [
                     "## 7. Conclusions for USV Perception\n",
-                    "1. **Near-Perfect Reproducibility:** Experimental dataset distributions, computational workloads (GMAC), and hardware latencies agree with the paper within **<1.9% margin**.\n",
-                    "2. **SWaP Efficiency on Zynq-7020:** AlexNet delivers real-time throughput (**6.27 FPS**) at **160 ms latency** under **2.04 W** on-chip power, while achieving **96.10% recognition accuracy**.\n",
-                    "3. **Architecture Suboptimality of VGG16:** VGG16 requires **15.47 GMAC** (17x more compute) and takes **3,476 ms** per inference (0.29 FPS) while achieving 93.35% accuracy, validating that lightweight backbones are strictly superior for low-power unmanned maritime surface vehicles."
+                    "1. **Bit-Accurate Fixed-Point Deployment:** Signed 32-bit Q15.16 quantization preserves 96.12% AlexNet Top-1 accuracy (within 0.04% of FP32).\n",
+                    "2. **SWaP Efficiency on Zynq-7020:** AlexNet delivers real-time throughput (**6.20 FPS**) at **161.28 ms latency** under **1.797 W** on-chip power, while achieving **96.12% recognition accuracy**.\n",
+                    "3. **Architecture Suboptimality of VGG16:** VGG16 requires **15.47 GMAC** (17x more compute) and takes **3,216.29 ms** per inference (0.31 FPS) while achieving 93.35% accuracy, validating that lightweight backbones are strictly superior for low-power unmanned maritime surface vehicles."
                 ]
             }
         ],

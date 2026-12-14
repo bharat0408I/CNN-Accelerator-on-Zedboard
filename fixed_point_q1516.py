@@ -1,8 +1,7 @@
 """
-Implementation of Section 4.4: Fixed-Point Parameters and DDR Memory Mapping.
+Signed 32-bit Q15.16 Fixed-Point Parameters and DDR Memory Mapping.
 Signed 32-bit Q15.16 quantization, weight tensor indexing, and DDR traffic models.
-Paper: 'FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition in Unmanned Surface Vehicles'
-Sensors 2026, 26, 1626.
+Zynq-7020 FPGA CNN Hardware Accelerator
 """
 
 import numpy as np

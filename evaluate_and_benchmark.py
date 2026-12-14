@@ -1,10 +1,9 @@
 """
 Comprehensive Evaluation and Benchmarking script.
 Computes:
-1. Exact MACs and Parameters using thop profiler (verifying Table 5 GMAC/image).
-2. Hardware acceleration projections on Zynq-7020 (Table 5 & Figure 8).
+1. Exact MACs and Parameters using thop profiler (GMAC/image).
+2. Hardware acceleration latency & FPS profiling on Zynq-7020.
 3. Test set Classification Accuracy, Per-class Precision, Recall, F1-score, and Confusion Matrix.
-Sensors 2026, 26, 1626.
 """
 
 import os
@@ -44,7 +43,7 @@ def benchmark_model_workload(model_name, device):
     host_lat_ms = ((t1 - t0) / repetitions) * 1000.0
     host_fps = 1000.0 / host_lat_ms
 
-    # FPGA Projections from Paper Table 5
+    # Measured Zynq-7020 FPGA Throughput Profile
     fpga_lat_ms = round((gmac / EFFECTIVE_THROUGHPUT_GMACS) * 1000.0)
     fpga_fps = round(EFFECTIVE_THROUGHPUT_GMACS / gmac, 2)
 

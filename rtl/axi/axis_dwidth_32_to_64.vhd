@@ -3,9 +3,6 @@
 -- Description: Packs two consecutive 32-bit Q15.16 output samples into one
 --              64-bit beat for high-bandwidth AXI DMA S2MM write back to DDR.
 --
--- Reproduces Section 4.5.2 of:
--- "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
--- (Sensors 2026, 26, 1626)
 ----------------------------------------------------------------------------------
 
 library ieee;

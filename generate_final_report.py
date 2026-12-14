@@ -1,19 +1,18 @@
 """
 Generates the comprehensive final HTML report combining:
-1. Derived Table 1 (SeaShips29 9,221 crops)
-2. Final Trained Model Accuracy & Hardware Benchmark Table (Table 5)
-3. Figure 8 Plot
+1. SeaShips Dataset Class Distribution (9,221 crops)
+2. Multi-Model Accuracy & Hardware Benchmarks
+3. Throughput vs. Workload Chart
 4. Per-class Precision, Recall, and F1 metrics for all 3 models.
-Sensors 2026, 26, 1626.
 """
 
 import os
 import pandas as pd
 
 def build_final_dashboard():
-    t1_path = "output/table1_actual_derived.csv"
+    t1_path = "output/seaships_class_distribution.csv"
     res_path = "output/all_models_final_results.csv"
-    svg_path = "output/figure8_end_to_end_fps_gmac.svg"
+    svg_path = "output/hardware_throughput_vs_workload.svg"
 
     t1_df = pd.read_csv(t1_path) if os.path.exists(t1_path) else pd.DataFrame()
     res_df = pd.read_csv(res_path) if os.path.exists(res_path) else pd.DataFrame()
@@ -72,13 +71,13 @@ def build_final_dashboard():
       <span class="badge">Power</span> 1.797 W (2.48 GMAC/s/W, 45.7 &deg;C)
     </p>
 
-    <h2>1. Table 1: SeaShips Dataset Class Distribution (9,221 Crops)</h2>
+    <h2>1. SeaShips Dataset Class Distribution (9,221 Crops)</h2>
     {t1_df.to_html(index=False, classes='table') if not t1_df.empty else '<p>Pending...</p>'}
 
-    <h2>2. Table 5 & Model Recognition Performance on Test Crops (1,384 Images)</h2>
+    <h2>2. Multi-Model Hardware &amp; Recognition Benchmarks (1,384 Test Crops)</h2>
     {res_df.to_html(index=False, classes='table') if not res_df.empty else '<p>Pending...</p>'}
 
-    <h2>3. Figure 8: End-to-End FPS and GMAC/Image Hardware Acceleration</h2>
+    <h2>3. Hardware Throughput (FPS) vs. Workload (GMAC/Image)</h2>
     <div class="chart">
       {svg_content}
     </div>

@@ -3,9 +3,6 @@
 // Description: Cascaded 3-row line buffer and 3x3 sliding window extractor
 //              with integrated zero-padding support in synthesizable Verilog-2001.
 // 
-// Reproduces Section 4.2 & 4.3 (Figure 4, Figure 6) of:
-// "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
-// (Sensors 2026, 26, 1626)
 // Target Board: ZedBoard (xc7z020clg484-1)
 // ============================================================================
 

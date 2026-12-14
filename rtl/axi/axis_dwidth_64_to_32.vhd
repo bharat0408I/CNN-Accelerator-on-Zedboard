@@ -3,9 +3,6 @@
 -- Description: Unpacks 64-bit HP0 AXI-Stream DMA beats into two consecutive
 --              32-bit Q15.16 samples for the streaming compute pipeline.
 --
--- Reproduces Section 4.5.2 of:
--- "FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition"
--- (Sensors 2026, 26, 1626)
 ----------------------------------------------------------------------------------
 
 library ieee;

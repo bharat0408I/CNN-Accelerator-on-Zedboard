@@ -1,49 +1,47 @@
 """
-Master execution script for reproducing the results of:
-'FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition in Unmanned Surface Vehicles'
-Sensors 2026, 26, 1626.
+Master execution script for generating Zynq-7020 CNN Accelerator tables, charts, and HTML dashboard.
 """
 
 import os
 import pandas as pd
 from dataset_distribution import get_class_distribution_table
-from hardware_model import calculate_table5_performance, get_table6_vgg16_breakdown
-from plot_figure8 import generate_svg, generate_png
+from hardware_model import get_model_benchmark_table, get_vgg16_latency_breakdown
+from plot_throughput import generate_svg, generate_png
 
 def main():
     os.makedirs("output", exist_ok=True)
     print("=" * 80)
-    print(" REPRODUCING RESULTS FROM SENSORS 2026 PAPER (Sensors 26, 1626)")
+    print(" ZYNQ-7020 CNN ACCELERATOR RESULTS & DASHBOARD GENERATOR")
     print("=" * 80)
 
-    # 1. Table 1: Dataset class distribution
-    print("\n[1/4] Generating Table 1: SeaShips Dataset Class Distribution...")
-    table1 = get_class_distribution_table()
-    table1_path = os.path.join("output", "table1_class_distribution.csv")
-    table1.to_csv(table1_path, index=False)
-    print(table1.to_string(index=False))
-    print(f"Saved: {table1_path}")
+    # 1. SeaShips Dataset class distribution
+    print("\n[1/4] Generating SeaShips Dataset Class Distribution...")
+    dist_df = get_class_distribution_table()
+    dist_path = os.path.join("output", "seaships_class_distribution.csv")
+    dist_df.to_csv(dist_path, index=False)
+    print(dist_df.to_string(index=False))
+    print(f"Saved: {dist_path}")
 
-    # 2. Table 5: Accelerator Performance (Latency, GMAC, FPS)
-    print("\n[2/4] Generating Table 5: End-to-End Latency and Throughput...")
-    table5 = calculate_table5_performance()
-    table5_path = os.path.join("output", "table5_latency_throughput.csv")
-    table5.to_csv(table5_path, index=False)
-    print(table5.to_string(index=False))
-    print(f"Saved: {table5_path}")
+    # 2. Multi-Model Accelerator Performance (Latency, GMAC, FPS)
+    print("\n[2/4] Generating Multi-Model Hardware Benchmarks...")
+    bench_df = get_model_benchmark_table()
+    bench_path = os.path.join("output", "model_latency_throughput.csv")
+    bench_df.to_csv(bench_path, index=False)
+    print(bench_df.to_string(index=False))
+    print(f"Saved: {bench_path}")
 
-    # 3. Table 6: Latency Breakdown for VGG16
-    print("\n[3/4] Generating Table 6: Latency Breakdown for VGG16 Inference...")
-    table6 = get_table6_vgg16_breakdown()
-    table6_path = os.path.join("output", "table6_vgg16_breakdown.csv")
-    table6.to_csv(table6_path, index=False)
-    print(table6.to_string(index=False))
-    print(f"Saved: {table6_path}")
+    # 3. Full VGG-16 Subsystem Latency Breakdown
+    print("\n[3/4] Generating VGG-16 Subsystem Latency Breakdown...")
+    latency_df = get_vgg16_latency_breakdown()
+    latency_path = os.path.join("output", "vgg16_latency_breakdown.csv")
+    latency_df.to_csv(latency_path, index=False)
+    print(latency_df.to_string(index=False))
+    print(f"Saved: {latency_path}")
 
-    # 4. Figure 8: Bar chart of FPS and GMAC/image
-    print("\n[4/4] Generating Figure 8: End-to-End FPS and GMAC/image plot...")
-    svg_path = os.path.join("output", "figure8_end_to_end_fps_gmac.svg")
-    png_path = os.path.join("output", "figure8_end_to_end_fps_gmac.png")
+    # 4. Bar chart of FPS and GMAC/image
+    print("\n[4/4] Generating Throughput vs. Workload Charts...")
+    svg_path = os.path.join("output", "hardware_throughput_vs_workload.svg")
+    png_path = os.path.join("output", "hardware_throughput_vs_workload.png")
     generate_svg(svg_path)
     generate_png(png_path)
 
@@ -56,7 +54,7 @@ def main():
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Sensors 2026 Reproduction Dashboard</title>
+  <title>Zynq-7020 CNN Hardware Accelerator Dashboard</title>
   <style>
     body {{
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -131,16 +129,16 @@ def main():
     <h1>FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition</h1>
     <p><span class="badge">Platform</span> Xilinx Zynq-7020 (ZedBoard) @ 100 MHz | <span class="badge">Power</span> 1.797 W (45.7 &deg;C) | <span class="badge">Throughput</span> 4.45 GMAC/s (8.9 GOP/s, 2.48 GMAC/s/W)</p>
 
-    <h2>Table 1. Class distribution of ship instances derived from the SeaShips dataset</h2>
-    {table1.to_html(index=False, classes='table')}
+    <h2>1. SeaShips Dataset Class Distribution (9,221 Crops)</h2>
+    {dist_df.to_html(index=False, classes='table')}
 
-    <h2>Table 5. End-to-end latency and throughput of the proposed accelerator</h2>
-    {table5.to_html(index=False, classes='table')}
+    <h2>2. Multi-Model Latency and Throughput Benchmarks</h2>
+    {bench_df.to_html(index=False, classes='table')}
 
-    <h2>Table 6. Latency breakdown for a VGG16 inference</h2>
-    {table6.to_html(index=False, classes='table')}
+    <h2>3. Full VGG-16 Subsystem Latency Breakdown</h2>
+    {latency_df.to_html(index=False, classes='table')}
 
-    <h2>Figure 8. End-to-end FPS and GMAC/image for VGG16, AlexNet and ResNet-18</h2>
+    <h2>4. Hardware Frame Rate (FPS) and Compute Workload (GMAC/Image)</h2>
     <div class="chart-container">
       {svg_inline}
     </div>

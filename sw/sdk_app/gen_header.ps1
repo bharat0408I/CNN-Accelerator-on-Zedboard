@@ -73,7 +73,7 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine("/*")
 [void]$sb.AppendLine(" * test_data.h")
 [void]$sb.AppendLine(" * Pre-quantized Q15.16 Ship Test Image (28x28) and VGG-16 Convolution Weights")
-[void]$sb.AppendLine(" * Sensors 2026, 26, 1626 Reproduction for Zynq-7020 ZedBoard")
+[void]$sb.AppendLine(" * Q15.16 Fixed-Point SeaShips Test Vectors for Zynq-7020 ZedBoard")
 [void]$sb.AppendLine(" */")
 [void]$sb.AppendLine("")
 [void]$sb.AppendLine("#ifndef TEST_DATA_H_")

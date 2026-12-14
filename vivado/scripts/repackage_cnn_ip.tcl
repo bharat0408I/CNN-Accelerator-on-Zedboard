@@ -36,7 +36,7 @@ ipx::package_project -root_dir $ip_dir -vendor usv_vision -library user -taxonom
 
 set core [ipx::current_core]
 set_property name cnn_accelerator_top $core
-set_property display_name "Zynq-7020 USV CNN Accelerator (Sensors 2026)" $core
+set_property display_name "Zynq-7020 USV CNN Accelerator" $core
 set_property description "Streaming CNN Accelerator with Line Buffers, 9-MAC Tree (36 DSPs), Accumulator, ReLU & MaxPool" $core
 set_property version 1.0 $core
 
