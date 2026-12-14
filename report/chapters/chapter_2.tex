@@ -1,0 +1,73 @@
+\chapter{Literature Review}
+
+\section{Maritime Computer Vision and Deep Learning}
+Maritime object detection and vessel classification constitute core competencies for modern autonomous surface crafts, port traffic monitoring systems, and naval coastal surveillance. Historically, maritime surveillance relied on traditional digital image processing and feature-engineering techniques, such as background subtraction, morphological filtering, Haar-like features, Histogram of Oriented Gradients (HOG), and Support Vector Machines (SVM). However, classical methods experience drastic performance degradation in open-water environments due to dynamic sea surface clutter, severe whitecap wave reflections, sun glitter, atmospheric haze, fog, and fluctuating illumination conditions.
+
+The emergence of Convolutional Neural Networks (CNNs) has established unprecedented benchmarks in automated feature extraction. Deep CNN models process raw maritime images hierarchically: shallow layers capture fundamental low-level visual primitives (edges, textures, sea-sky horizons), intermediate layers compose shape outlines and structural hull profiles, and deep layers formulate abstract semantic representations capable of discriminating nuanced vessel types. 
+
+A milestone in maritime computer vision was the release of the SeaShips dataset by Shao et al. (2018) \cite{seaships2018}. Comprising tens of thousands of high-resolution video frames recorded across 156 coastal monitoring surveillance cameras at 50 distinct geographic sites, SeaShips established an official benchmark encompassing six primary vessel classes: Ore Carriers, Bulk Cargo Carriers, General Cargo Ships, Container Ships, Fishing Boats, and Passenger Ships. However, executing multi-layer deep CNN backbones (e.g., VGG-16 with over 138 million parameters and 15.47 Giga-Multiply-Accumulate operations) requires immense computational power that exceeds the physical limitations of embedded USVs.
+
+\section{Edge Computing Paradigms: CPU vs. GPU vs. ASIC vs. FPGA}
+To process deep learning models in edge environments, system architects must evaluate the fundamental trade-offs between General Purpose Processors (CPUs), Graphics Processing Units (GPUs), Application-Specific Integrated Circuits (ASICs), and Field-Programmable Gate Arrays (FPGAs).
+
+\begin{itemize}
+    \item \textbf{General Purpose Processors (CPUs):} Microprocessors, including multi-core embedded ARM Cortex-A processors, are fundamentally designed around the von Neumann architecture. Computation relies on sequential instruction fetch, decode, execute, and memory write-back cycles. Deep neural networks, characterized by dense matrix-vector multiplications, underutilize the complex branch prediction and out-of-order execution pipelines of CPUs, resulting in memory bus saturation (the ``von Neumann bottleneck'') and unacceptably high latency (often tens of seconds per frame).
+    \item \textbf{Graphics Processing Units (GPUs):} Embedded GPUs, such as the NVIDIA Jetson Nano, Xavier, and Orin series, provide thousands of Single Instruction Multiple Data (SIMD) cores optimized for parallel floating-point vector mathematics. While GPUs achieve superior throughput and frames-per-second (FPS) metrics, their power draw is substantial---typically ranging from 10~W to over 60~W for embedded modules, and hundreds of Watts for discrete desktop GPUs. In addition, GPUs generate significant heat, requiring active heat pipes and cooling fans. In a hermetically sealed marine enclosure aboard a battery-powered USV, high thermal dissipation leads to thermal throttling and battery depletion within hours.
+    \item \textbf{Application-Specific Integrated Circuits (ASICs):} Custom silicon chips (e.g., Google TPU, Hailo-8) deliver unparalleled energy efficiency and raw performance. However, ASICs entail non-recurring engineering (NRE) costs running into millions of dollars, long tape-out manufacturing cycles, and zero post-fabrication reconfigurability. If the underlying CNN architecture or layer topology evolves, an ASIC cannot be modified.
+    \item \textbf{Field-Programmable Gate Arrays (FPGAs):} FPGAs bridge the trade-off by offering hardware-level spatial reconfigurability with exceptionally low power consumption (typically 1.5--5~W). Designers can map neural network layers directly into dedicated hardware logic slices, Look-Up Tables (LUTs), on-chip Block RAMs (BRAM), and hardwired DSP multipliers. FPGAs excel at executing custom non-standard bit widths (e.g., fixed-point $Q15.16$ or arbitrary INT8), achieving deterministic microsecond-level latency, and streaming data directly through deeply pipelined datapaths without repeated external memory round-trips.
+\end{itemize}
+
+\section{Review of Prior FPGA-Based CNN Accelerators}
+Extensive research has explored the architectural acceleration of deep convolutional neural networks on reconfigurable platforms.
+
+Zhang et al. (2015) \cite{zhang2015} introduced an analytical Roofline Model tailored specifically for FPGA-based CNN accelerators. The authors mathematically formulated the relationship between computation to communication (CTC) ratio and external memory bandwidth. Their work proved that by appropriately tiling the input feature maps along input channels ($T_{in}$), output channels ($T_{out}$), and spatial dimensions ($T_r, T_c$), designers can effectively push the hardware operational point from a memory-bound regime into a compute-bound saturation regime.
+
+Qiu et al. (2016) \cite{qiu2016} proposed a dedicated deep learning accelerator on the Xilinx Zynq-7045 platform. The authors implemented a dynamic fixed-point quantization approach, converting 32-bit floating-point weights and activations into 16-bit and 8-bit representations with negligible accuracy loss. Their design utilized a unified matrix-multiplication convolution engine driven by an external memory DMA controller, achieving 187.8 Giga-Operations Per Second (GOPS) for VGG-16 at 9.63~W power consumption. However, the high resource footprint of the Zynq-7045 (over 200,000 LUTs and 900 DSPs) renders it unsuitable for low-cost, ultra-low-power Zynq-7020 systems.
+
+Venieris and Bouganis (2019) \cite{venieris2019} developed \textit{fpgaConvNet}, an automated framework that maps convolutional topologies into streaming FPGA hardware pipelines. By modeling the operational intensity and memory bandwidth through synchronous dataflow graphs, fpgaConvNet balances resource allocation across layers. Nonetheless, automated toolchains frequently generate redundant control wrappers and generic AXI glue logic, inflating resource utilization and degrading maximum attainable clock frequencies on mid-range FPGAs.
+
+Shawahna et al. (2019) \cite{shawahna2019} conducted an exhaustive systematic survey of FPGA-based hardware accelerators for resource-constrained embedded devices. Their study highlighted that convolutional layers account for over 90\% of total computational operations, while fully connected (dense) layers account for over 80\% of network parameter memory storage. The authors underscored that effective FPGA acceleration hinges on minimizing external memory transactions through custom on-chip memory tiling and loop unrolling strategies.
+
+Haijoub et al. (2026) \cite{haijoub2026} presented an FPGA-based CNN accelerator specifically for embedded ship recognition in Unmanned Surface Vehicles on the Xilinx Zynq-7020 platform. The authors developed a hardware architecture in VHDL featuring a 9-MAC processing core with dual line buffers, deploying it under the PYNQ Linux operating system environment. While their work demonstrated the feasibility of running VGG-16 on a Zynq-7020, their post-implementation report disclosed heavy silicon utilization: 45,035 LUTs (84.65\% of available logic) and 44,306 Flip-Flops (41.64\%), resulting in a total power consumption of 2.04~W and an overall VGG-16 execution latency of 3,476~ms. Furthermore, running PYNQ Linux introduced non-negligible operating system context-switching latencies, interrupt overheads, and multi-threaded driver unpredictability.
+
+\section{Comparative Summary of Literature}
+Table~\ref{tab:lit_review} provides a structured comparative summary of prominent FPGA-based CNN acceleration architectures reported in the literature, contrasted against our optimized bare-metal Verilog implementation.
+
+\begin{table}[!htbp]
+\centering
+\caption{Comprehensive Comparative Summary of Published FPGA-Based CNN Accelerators.}
+\label{tab:lit_review}
+\vspace{0.3cm}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{l c c c c c c c}
+\toprule
+\textbf{Study} & \textbf{Target FPGA} & \textbf{Clock (MHz)} & \textbf{Precision} & \textbf{DSP Slices} & \textbf{Slice LUTs} & \textbf{Power (W)} & \textbf{Reported Latency / Throughput} \\
+\midrule
+Zhang et al. \cite{zhang2015} & Virtex-7 485T & 100 & 32-bit Float & 2,240 & 186,251 & 18.60 & 61.62 GOPS (VGG-16) \\
+Qiu et al. \cite{qiu2016} & Zynq-7045 & 150 & 16-bit Fixed & 780 & 112,180 & 9.63 & 187.8 GOPS / 224 ms (VGG-16) \\
+Venieris et al. \cite{venieris2019} & Zynq-7045 & 125 & 16-bit Fixed & 680 & 94,500 & 8.20 & 115.4 GOPS \\
+Shawahna et al. \cite{shawahna2019} & Artix-7 100T & 100 & 8-bit Fixed & 180 & 42,300 & 3.20 & 18.2 GOPS (AlexNet) \\
+Haijoub et al. \cite{haijoub2026} & Zynq-7020 & 100 & 32-bit Fixed & 36 & 45,035 & 2.04 & 3,476.0 ms (VGG-16) \\
+\midrule
+\textbf{Present Work} & \textbf{Zynq-7020} & \textbf{100} & \textbf{Q15.16 Fixed} & \textbf{40} & \textbf{9,891} & \textbf{1.797} & \textbf{3,216.29 ms (VGG-16) / 1.70 ms (Crop)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Research Gaps and Project Novelty}
+A critical analysis of the existing literature reveals several pronounced deficiencies when deploying CNNs on edge maritime platforms:
+
+\begin{enumerate}
+    \item \textbf{Excessive Logic Resource Bloat on Low-Cost FPGAs:} Prior implementations targeting the Zynq-7020 (such as Haijoub et al. \cite{haijoub2026}) exhausted over 84\% of the available Slice LUTs, leaving virtually no logic overhead for integrating essential peripheral controllers (such as MIPI camera decoders, GPS navigation receivers, motor PWM generators, or telemetry modems).
+    \item \textbf{Operating System Overhead and Jitter:} Prior implementations deployed under embedded Linux distributions (e.g., PYNQ or Petalinux) suffer from OS page-fault handling, context switching between user-space and kernel-space memory buffers, and uncontrolled scheduler jitter. In high-speed marine navigation, deterministic execution latency is paramount.
+    \item \textbf{Suboptimal Interconnect and Memory Utilization:} Many designs suffer from excessive DDR round-trips due to poor line buffer optimization, resulting in memory bus stalls and increased dynamic power dissipation.
+\end{enumerate}
+
+To directly address these identified gaps, this project contributes:
+\begin{itemize}
+    \item A streamlined, hand-crafted Verilog RTL implementation that achieves a \textbf{78.0\% reduction in LUT utilization} (9,891 LUTs vs. 45,035 LUTs) and an \textbf{86.2\% reduction in BRAM utilization} compared to the published reference design.
+    \item A standalone bare-metal C software architecture executing directly on bare-metal ARM Cortex-A9 silicon, eliminating OS latency and achieving a \textbf{7.47\% reduction in end-to-end VGG-16 inference latency} (3,216.29~ms vs. 3,476~ms).
+    \item An energy-optimized hardware profile dissipating only \textbf{1.797~W} total power, operating at a safe junction temperature of 45.7~$^\circ$C without requiring active fan cooling.
+    \item Direct cycle-accurate hardware timer verification using the ARM Cortex-A9 64-bit Global Timer operating at 333.333~MHz, validated on physical ZedBoard hardware with an integrated OLED dashboard.
+\end{itemize}

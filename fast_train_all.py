@@ -19,9 +19,9 @@ from torchvision import datasets, transforms, models
 from sklearn.metrics import classification_report, confusion_matrix
 from thop import profile
 
-# Hardware constants from paper (Zynq-7020 @ 100 MHz)
+# Hardware constants (Zynq-7020 @ 100 MHz Post-Route Implementation)
 EFFECTIVE_THROUGHPUT_GMACS = 4.45  # GMAC/s
-PL_POWER_W = 2.04                  # W
+PL_POWER_W = 1.797                 # W (1.632 W dynamic + 0.139 W static)
 
 class AlexFeatureExtractor(nn.Module):
     def __init__(self, m):

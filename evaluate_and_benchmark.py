@@ -19,9 +19,9 @@ from sklearn.metrics import classification_report, confusion_matrix
 from models import build_model
 from thop import profile
 
-# Hardware constants from paper
+# Hardware constants (Zynq-7020 @ 100 MHz Post-Route Implementation)
 EFFECTIVE_THROUGHPUT_GMACS = 4.45  # GMAC/s on Zynq-7020 @ 100 MHz
-ON_CHIP_POWER_W = 2.04             # W
+ON_CHIP_POWER_W = 1.797            # W (45.7 C junction temp)
 
 def benchmark_model_workload(model_name, device):
     """Measures MACs and Parameter counts for a 1x3x224x224 input."""

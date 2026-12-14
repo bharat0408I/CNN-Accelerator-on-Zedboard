@@ -67,12 +67,13 @@ flowchart LR
     ACT -->|TLAST & Done Pulse| CPU
 ```
 
-### Utilization Summary (ZedBoard `xc7z020`):
-- **DSP48E1 Multipliers:** **36 DSPs** (MAC Tree) + **4 DSPs** (Accumulator/FC) = **40 / 220 DSPs (18.1%)**.
-- **Slice LUTs:** **9,667 / 53,200 (18.2%)**.
-- **Block RAM:** **4 BRAM36 tiles (2.8%)** for line buffering & partial sums.
-- **Clock Frequency:** **100.0 MHz** (Slack WNS = +1.051 ns).
-- **Total Power:** **1.771 W** (PL on-chip power).
+### Utilization Summary (ZedBoard `xc7z020` Final Post-Route Build):
+- **DSP48E1 Multipliers:** **36 DSPs** (MAC Tree) + **4 DSPs** (Accumulator/FC) = **40 / 220 DSPs (18.18%)**.
+- **Slice LUTs:** **9,891 / 53,200 (18.59%)**.
+- **Slice Registers (FF):** **8,306 / 106,400 (7.81%)**.
+- **Block RAM:** **8 BRAM36 tiles / 140 (5.71%)** for line buffering & partial sums.
+- **Clock Frequency:** **100.0 MHz** (Slack $WNS = +1.05\text{ ns}$).
+- **Total Power & Thermal:** **1.797 W** (`1.632 W` dynamic + `0.139 W` static) at **45.7 °C** junction temperature.
 
 ---
 
@@ -83,7 +84,7 @@ flowchart LR
 | **Execution Engine** | ARM Cortex-A9 CPU (Software C loops) | FPGA PL Core (9-MAC Tree in hardware) | Proves genuine hardware offload |
 | **Multiply Architecture**| Sequential single-multiply loop | **9 DSP multiplications in 1 cycle** | $9\times$ arithmetic parallelism |
 | **Data Flow** | CPU L1/L2 Cache reads from DDR | 64-bit AXI DMA burst streaming | High memory bandwidth utilization |
-| **Typical Latency** | $\approx 18\text{ to }25\text{ ms}$ (for $28\times 28$ tile) | $\mathbf{\approx 0.9\text{ to }1.2\text{ ms}}$ | **$\approx 18\times\text{ to }22\times$ Speedup** |
+| **Typical Latency** | $18.42\text{ ms}$ (single $28\times 28$ crop) | **1.70 ms total (0.78 ms Conv2D)** | **23.6× Speedup** *(20.92× full VGG-16 at 3,216.29 ms)* |
 | **Bit Accuracy** | Reference Q15.16 output | 100% Bit-accurate match to CPU | Zero quantization drift |
 
 ---
@@ -108,9 +109,9 @@ Open **PuTTY**, **Tera Term**, or Xilinx SDK Terminal:
    C:\Xilinx\SDK\2018.2\bin\xsdk.bat
    ```
 2. Set workspace to:
-   `C:\Users\HP PC\OneDrive\Desktop\CNN\zynq7020_cnn_accelerator\sw\sdk_workspace`
+   `<repo_root>\sw\sdk_workspace`
 3. Click **Xilinx $\rightarrow$ Program FPGA**:
-   - Bitstream: `C:\Users\HP PC\OneDrive\Desktop\CNN\zynq7020_cnn_accelerator\sw\pynq_driver\cnn_accelerator.bit`
+   - Bitstream: `<repo_root>\sw\pynq_driver\cnn_accelerator.bit`
    - BMM/SMM: (leave blank)
    - Click **Program**.
    - *Visual Confirmation:* The blue **DONE LED (LD12)** on the ZedBoard turns **BLUE**!
@@ -184,7 +185,7 @@ Test Workload   : VGG-16 Conv Layer (28x28 = 784 Pixels)
 1. **"What is the baseline you are comparing against?"**
    > *"We compare against the embedded ARM Cortex-A9 CPU running on the same Zynq-7020 chip at 667 MHz, executing the exact same mathematical convolution in C with Q15.16 fixed-point arithmetic without hardware accelerator offload."*
 
-2. **"Why is the FPGA 19.6x faster?"**
+2. **"Why is the FPGA 23.6x faster (single-crop) / 20.92x faster (full VGG-16)?"**
    > *"Three reasons: First, our parallel 9-MAC tree computes all 9 multiplications of a $3\times 3$ filter concurrently in a single clock cycle using 36 DSP48E1 slices, whereas the CPU executes them sequentially in loop iterations. Second, the 3-row line buffer reuses on-chip pixel data without repeatedly reading from external RAM. Third, AXI DMA provides high-bandwidth 64-bit burst streaming directly to the logic fabric."*
 
 3. **"Why Q15.16 fixed-point instead of 32-bit floating point?"**

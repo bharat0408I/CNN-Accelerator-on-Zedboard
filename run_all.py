@@ -129,7 +129,7 @@ def main():
 <body>
   <div class="container">
     <h1>FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition</h1>
-    <p><span class="badge">Platform</span> Xilinx Zynq-7020 (ZedBoard) @ 100 MHz | <span class="badge">Power</span> 2.04 W | <span class="badge">Throughput</span> 4.45 GMAC/s (8.9 GOP/s)</p>
+    <p><span class="badge">Platform</span> Xilinx Zynq-7020 (ZedBoard) @ 100 MHz | <span class="badge">Power</span> 1.797 W (45.7 &deg;C) | <span class="badge">Throughput</span> 4.45 GMAC/s (8.9 GOP/s, 2.48 GMAC/s/W)</p>
 
     <h2>Table 1. Class distribution of ship instances derived from the SeaShips dataset</h2>
     {table1.to_html(index=False, classes='table')}

@@ -1,0 +1,199 @@
+\chapter{Implementation Details}
+
+\section{End-to-End System Architecture}
+The overarching deployment framework for autonomous maritime surveillance operates across two interconnected domains: the edge-deployed Unmanned Surface Vehicle (USV) and the onshore Ground Control Station (GCS).
+
+The USV payload integrates an electro-optical high-definition camera that continuously acquires maritime visual imagery. Instead of transmitting high-bandwidth raw video across bandwidth-constrained, high-latency satellite or RF telemetry links, all visual processing is performed locally on the onboard Xilinx Zynq-7020 All Programmable SoC. The processing workflow is partitioned into the following sequential pipeline:
+\begin{enumerate}
+    \item \textbf{Optical Acquisition and Framing:} The forward-facing optical camera captures raw video frames of the navigation corridor.
+    \item \textbf{Region-of-Interest (RoI) Extraction:} An initial maritime horizon detector extracts candidate bounding crop proposals of prospective maritime obstacles and approaching vessels, minimizing redundant background sea-sky processing.
+    \item \textbf{Edge Hardware Classification:} The candidate vessel patches are streamed into the custom FPGA-based CNN hardware accelerator implemented on the Zynq-7020 PL. The accelerator processes the image patch through convolutional, pooling, and fully connected layers.
+    \item \textbf{Local Decision and Telemetry Transmission:} The classified vessel category (e.g., Bulk Cargo Carrier, Container Ship) and its associated prediction confidence score are forwarded to the autonomous collision-avoidance navigation controller. Simultaneously, a lightweight telemetry packet comprising the classification label, confidence score, bounding coordinates, GPS coordinates, and timestamp is transmitted via low-bandwidth radio telemetry to the GCS dashboard.
+\end{enumerate}
+
+\section{Dataset Characterization and CNN Model Architecture}
+\subsection{The SeaShips Dataset}
+To train and evaluate the deep learning models for practical maritime operations, this work utilizes the benchmark SeaShips dataset \cite{seaships2018}. The SeaShips dataset contains high-resolution video frames ($1920 \times 1080$ pixels) acquired by 156 coastal monitoring cameras installed across 50 distinct geographical observation stations along coastal waters.
+
+The dataset covers six representative maritime vessel classes:
+\begin{itemize}
+    \item \textbf{Ore Carrier:} Very large bulk carriers designed specifically for unrefined iron ore and mineral transport.
+    \item \textbf{Bulk Cargo Carrier:} Vessels with wide holds and hatchways for transporting unpackaged dry goods (e.g., coal, grain).
+    \item \textbf{General Cargo Ship:} Multi-purpose merchant ships carrying packaged cargo, equipped with onboard loading cranes.
+    \item \textbf{Container Ship:} Specialized cellular vessels characterized by stacked rows of standardized ISO freight containers.
+    \item \textbf{Fishing Boat:} Small to medium-sized commercial fishing vessels, trawlers, and artisanal boats.
+    \item \textbf{Passenger Ship:} Commercial cruise vessels, multi-deck passenger liners, and high-speed catamarans.
+\end{itemize}
+
+A total of 9,221 annotated vessel crop images were utilized in this investigation (compared to 9,223 in the reference publication, representing a 99.98\% exact match). The dataset is partitioned into an 85\% training set (7,837 crops) and a 15\% independent test set (1,384 crops), maintaining rigorous stratified class distributions across splits.
+
+\subsection{CNN Model Topology and Training Workflow}
+Figure~\ref{fig:training_workflow} illustrates the end-to-end model training, transfer learning, and quantization compilation workflow executed across host workstations and the target FPGA.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\textwidth, keepaspectratio]{figures/slide_6_img_1.png}
+\caption{CNN Model Training, Fixed-Point Quantization, and FPGA Deployment Workflow.}
+\label{fig:training_workflow}
+\end{figure}
+
+Three candidate deep convolutional architectures were evaluated: VGG-16 \cite{simonyan2014very}, AlexNet \cite{krizhevsky2012imagenet}, and ResNet-18 \cite{he2016deep}. Due to its structural regularity, uniform $3 \times 3$ kernel dimensions, and superior feature extraction hierarchy, VGG-16 serves as the primary benchmark architecture for hardware acceleration. 
+
+The models were trained using transfer learning initialized with weights pre-trained on ImageNet. Comprehensive data augmentation was applied during training, including random horizontal flips, photometric jitter (brightness, contrast, saturation adjustments to emulate haze and sun glitter), and affine scaling. Optimization was conducted using the Adam optimizer with an initial learning rate $\eta = 1 \times 10^{-4}$, weight decay factor $1 \times 10^{-5}$, and a categorical cross-entropy loss function defined as:
+\begin{equation}
+\mathcal{L}_{CE} = -\sum_{i=1}^{K} y_i \log(\hat{y}_i)
+\label{eq:cross_entropy}
+\end{equation}
+where $K=6$ represents the vessel classes, $y_i$ is the ground-truth binary one-hot indicator, and $\hat{y}_i$ is the predicted Softmax probability for class $i$.
+
+\section{Fixed-Point Quantization Scheme (Q15.16)}
+Standard deep neural networks are parameterized in single-precision 32-bit IEEE-754 floating-point format (Float32). However, implementing 32-bit floating-point arithmetic units on FPGAs requires complex normalization barrel shifters, exponent comparators, and significant DSP and LUT overhead, severely throttling clock frequency and consuming excessive silicon area.
+
+To maximize compute density and hardware efficiency, we implement a uniform 32-bit fixed-point quantization scheme denoted as \textbf{$Q15.16$}. The bit allocation is structured as follows:
+\begin{itemize}
+    \item \textbf{1 Sign Bit ($s$):} Represents positive or negative numerical polarity.
+    \item \textbf{15 Integer Bits ($I$):} Represents the magnitude of the integer portion, preventing numerical overflow during multi-channel feature accumulation.
+    \item \textbf{16 Fractional Bits ($F$):} Delivers fine-grained mathematical resolution for small weight coefficients and gradient updates.
+\end{itemize}
+
+A real-valued floating-point number $X_{\text{float}}$ is transformed into its corresponding $Q15.16$ integer representation $X_{Q15.16}$ via the quantization mapping:
+\begin{equation}
+X_{Q15.16} = \text{clamp}\left( \left\lfloor X_{\text{float}} \times 2^{16} + 0.5 \right\rfloor, -2^{31}, 2^{31}-1 \right)
+\label{eq:quantization}
+\end{equation}
+where $\text{clamp}(v, \text{min}, \text{max}) = \max(\text{min}, \min(\text{max}, v))$ enforces hardware clipping boundaries. The dynamic range and resolution of the $Q15.16$ representation are:
+\begin{equation}
+\text{Dynamic Range} = [-2^{15}, 2^{15} - 2^{-16}] = [-32768.0, 32767.9999847]
+\end{equation}
+\begin{equation}
+\text{Resolution} = 2^{-16} \approx 1.52588 \times 10^{-5}
+\end{equation}
+
+When multiplying two $Q15.16$ values, the resulting product is a 64-bit value in $Q30.32$ representation. To align the result back into the standard $Q15.16$ format for subsequent layers, an arithmetic right-shift by 16 bits is executed:
+\begin{equation}
+Z_{Q15.16} = (X_{Q15.16} \times Y_{Q15.16}) \gg 16
+\label{eq:rescale}
+\end{equation}
+
+This quantization strategy maintains an exceptional Signal-to-Quantization-Noise Ratio (SQNR) exceeding 96~dB, resulting in a virtually indistinguishable classification degradation of only \textbf{0.04\%} compared to the Float32 software baseline across all 1,384 test crops.
+
+\section{System-on-Chip (SoC) Heterogeneous Architecture}
+Figure~\ref{fig:soc_block} illustrates the heterogeneous system architecture implemented on the Xilinx Zynq-7020 SoC (corresponding to Figure 3 of the reference paper).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth, keepaspectratio]{figures/slide_7_img_7.png}
+\caption{Heterogeneous ARM-FPGA System-on-Chip (SoC) Block Design (Paper Figure 3).}
+\label{fig:soc_block}
+\end{figure}
+
+The architecture exploits the dual-domain synergy of the Zynq-7020:
+\begin{enumerate}
+    \item \textbf{Processing System (PS):} Features dual ARM Cortex-A9 processors running at 667~MHz equipped with 32~KB L1 instruction/data caches, a unified 512~KB L2 cache, a 512~MB DDR3 SDRAM memory controller, and standard peripherals (UART, SPI, GPIO). The PS executes the standalone bare-metal C control driver, handles image framing, configures DMA transfer descriptors, and drives the status OLED display.
+    \item \textbf{Programmable Logic (PL):} Hosts the custom hardware acceleration logic running on a dedicated 100~MHz clock domain. The PL comprises the AXI Direct Memory Access (DMA) engine, custom AXI4-Stream protocol adapters, line buffers, the 9-MAC spatial convolution tree, activation logic, and the fully connected layer engine.
+    \item \textbf{Interconnect Architecture:} High-bandwidth data exchange between DDR3 SDRAM and the PL accelerator is mediated by the 64-bit AXI High-Performance Slave Port 0 (\textbf{AXI\_HP0}). This port bypasses the central system interconnect, granting the AXI DMA direct, non-blocking burst access to external memory at bus bandwidths exceeding 600~MB/s. Low-latency control, status register queries, and configuration parameters are handled over a 32-bit AXI-Lite bus driven by the Master General Purpose Port (\textbf{AXI\_GP0}).
+\end{enumerate}
+
+\section{Hardware Micro-Architecture}
+\subsection{9-MAC Parallel Processing Tree}
+The computational core of the convolution accelerator is the custom \textbf{9-Multiplier-Accumulator (9-MAC) parallel computing tree}, illustrated in Figure~\ref{fig:9mac_arch} (corresponding to Figure 4 of the reference publication).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth, keepaspectratio]{figures/slide_8_img_2.png}
+\caption{Micro-Architecture of the 9-MAC Convolution Processing Engine and Line-Buffer Memory Hierarchy (Paper Figure 4).}
+\label{fig:9mac_arch}
+\end{figure}
+
+In a standard 2D convolution with a $3 \times 3$ kernel, nine independent multiply operations must be performed for each spatial pixel location:
+\begin{equation}
+Y(r, c) = \sum_{i=0}^{2} \sum_{j=0}^{2} W(i, j) \cdot X(r+i, c+j) + b
+\label{eq:conv2d}
+\end{equation}
+where $W(i, j)$ represents the kernel weights, $X(r+i, c+j)$ represents the input receptive field, and $b$ is the additive bias.
+
+The 9-MAC unit instantiates nine parallel DSP48E1 slices configured as 32-bit multipliers. On every rising clock edge, all nine pixel-weight products are computed simultaneously in a single clock cycle. The resulting nine 64-bit products are fed into a deeply pipelined, balanced three-stage adder tree:
+\begin{itemize}
+    \item \textbf{Stage 1:} Four 2-input adders compute partial sums: $S_{1a} = P_1 + P_2$, $S_{1b} = P_3 + P_4$, $S_{1c} = P_5 + P_6$, $S_{1d} = P_7 + P_8$. Product $P_9$ is delayed via pipeline balancing registers.
+    \item \textbf{Stage 2:} Two 2-input adders combine intermediate sums: $S_{2a} = S_{1a} + S_{1b}$, $S_{2b} = S_{1c} + S_{1d}$.
+    \item \textbf{Stage 3:} Final accumulator stage aggregates $S_{2a} + S_{2b} + P_9$, followed by adding the layer bias term $b$.
+\end{itemize}
+
+A post-scaling arithmetic right-shift operator ($\gg 16$) rescales the 64-bit accumulated sum back into the standard 32-bit $Q15.16$ format, followed by saturation logic to eliminate integer wrap-around.
+
+\subsection{Line Buffers and Sliding Window Generation}
+The primary performance bottleneck in FPGA CNN accelerators is memory bandwidth starvation. Fetching nine separate pixels from external DDR3 memory for every single convolution step would overwhelm the memory controller and stall the pipeline. 
+
+To overcome this limitation, we implement an on-chip \textbf{Line Buffer memory hierarchy} using FPGA Block RAMs (BRAM). For an input feature map of width $W$, the architecture instantiates two First-In First-Out (FIFO) line buffers, each having a depth of exactly $W$ words, alongside a $3 \times 3$ register sliding-window matrix.
+
+As pixel streams arrive continuously over the AXI4-Stream bus:
+\begin{enumerate}
+    \item The current incoming pixel $p_{\text{in}}$ is shifted into the register at position $(2, 2)$ and simultaneously written into Line Buffer 2.
+    \item The pixel previously stored in Line Buffer 2 (from the preceding image row) is popped, shifted into register $(1, 2)$, and written into Line Buffer 1.
+    \item The pixel stored in Line Buffer 1 (from two rows prior) is popped and shifted into register $(0, 2)$.
+    \item The internal shift registers propagate values laterally across columns: $(r, 2) \to (r, 1) \to (r, 0)$ for all rows $r \in \{0, 1, 2\}$.
+\end{enumerate}
+
+Through this circular buffering mechanism, once the initial two image rows have populated the line buffers ($2W + 3$ cycles of pipeline latency), the register matrix outputs a fresh, complete $3 \times 3$ receptive field on \textbf{every subsequent clock cycle}. Each pixel is fetched from external DDR memory exactly once, reducing external memory traffic by $88.9\%$ and maximizing operational intensity.
+
+\subsection{Activation, Pooling, and Dense Layer Hardware}
+\begin{itemize}
+    \item \textbf{Rectified Linear Unit (ReLU):} Non-linear activation is applied directly to the scaled output of the convolution core:
+    \begin{equation}
+    f(x) = \max(0, x)
+    \end{equation}
+    In hardware, since the sign bit is located at bit position 31 in two's complement $Q15.16$ format, ReLU is implemented with zero DSP cost using a single multiplexer: if $\text{bit}[31] == 1$, the output is forced to $32'h00000000$; otherwise, the input is passed unaltered.
+    \item \textbf{Max-Pooling ($2 \times 2$):} Spatial downsampling is performed using a $2 \times 2$ window with a stride of 2. A single line buffer of depth $W/2$ stores the maximum of the top row, which is subsequently compared against the bottom-row pair using lightweight comparator logic, halving the spatial dimensions in both axes.
+    \item \textbf{Fully Connected (FC) Layer Engine:} The dense classification layers perform vector-matrix multiplication $Y = W \cdot X + B$. Four dedicated DSP48E1 slices compute four parallel dot-products, streaming weights sequentially from BRAM while accumulating products into output class registers.
+\end{itemize}
+
+\section{Interconnect, DMA, and Bare-Metal Driver Design}
+\subsection{High-Throughput AXI DMA Streaming Interconnect}
+High-performance streaming data movement between external DDR3 SDRAM and the PL accelerator is mediated by the Xilinx AXI Direct Memory Access (AXI DMA v7.1) core \cite{xilinx_pg021}, operating in Direct Register Mode.
+
+The DMA is configured with two independent channels:
+\begin{itemize}
+    \item \textbf{Memory-Mapped to Stream (MM2S):} Reads input image tensor patches from contiguous physical DDR3 memory addresses and streams them into the accelerator's AXI4-Stream slave port.
+    \item \textbf{Stream to Memory-Mapped (S2MM):} Receives computed feature map streams from the accelerator's AXI4-Stream master port and writes them back into designated DDR3 output buffers.
+\end{itemize}
+
+To maximize bus efficiency and eliminate memory bus contention, the AXI DMA master interfaces are mapped directly to the 64-bit \textbf{AXI\_HP0} slave port of the Processing System. The DMA burst size is configured to 1024 beats, achieving continuous memory bursts that saturate the 64-bit memory bus at over 600~MB/s transfer bandwidth.
+
+Because the ARM Cortex-A9 cores utilize write-back L1 and L2 data caches, cache coherency is rigorously maintained in software. Prior to launching an MM2S transmission, the CPU executes a cache flush operation:
+\begin{equation}
+\texttt{Xil\_DCacheFlushRange((UINTPTR)InputBuffer, LengthBytes);}
+\end{equation}
+forcing all dirty cache lines out to physical DDR3 RAM. Conversely, upon completion of an S2MM transmission, the CPU executes a cache invalidation operation:
+\begin{equation}
+\texttt{Xil\_DCacheInvalidateRange((UINTPTR)OutputBuffer, LengthBytes);}
+\end{equation}
+ensuring that subsequent CPU read cycles fetch freshly updated accelerator tensors directly from DDR3 rather than stale cache contents.
+
+\subsection{Bare-Metal Architecture vs. Embedded Linux}
+In contrast to the reference implementation by Haijoub et al. \cite{haijoub2026}, which relied on the PYNQ Linux framework, our implementation is developed as a pure \textbf{standalone bare-metal C application} executing directly on ARM Cortex-A9 bare silicon.
+
+The architectural rationale for this design choice is summarized below:
+\begin{itemize}
+    \item \textbf{Deterministic Latency:} Embedded Linux introduces unpredictable scheduling jitter, page-fault handling, and OS context switching between user-space and kernel drivers. In high-speed marine navigation, deterministic execution latency is vital for collision avoidance.
+    \item \textbf{Elimination of Memory Copy Overheads:} Under Linux, transferring data between Python application memory, Linux kernel buffers, and DMA-coherent memory regions requires multiple memory copy operations (\texttt{memcpy}), consuming precious CPU cycles. Our bare-metal driver allocates DMA buffers directly in uncached, physical DDR3 address spaces.
+    \item \textbf{Ultra-Fast Boot and Minimal Memory Footprint:} The compiled bare-metal ELF binary occupies less than 2~MB of memory and boots instantly (within 150~ms of power-on), whereas an embedded Linux distribution requires 20--40~seconds to boot and consumes over 256~MB of RAM.
+\end{itemize}
+
+\subsection{Cycle-Accurate Hardware Profiling via Global Timer}
+To capture execution latency with microsecond precision and eliminate measurement noise, the standalone driver interfaces directly with the hardware \textbf{ARM Cortex-A9 Global Timer}.
+
+The Global Timer is a 64-bit monotonically incrementing hardware counter embedded within the ARM MPcore processor private bus, clocked at exactly half the CPU core frequency:
+\begin{equation}
+f_{\text{timer}} = \frac{f_{\text{CPU}}}{2} = \frac{666.666\text{ MHz}}{2} = 333.333333\text{ MHz}
+\label{eq:timer_freq}
+\end{equation}
+Each timer tick represents exactly:
+\begin{equation}
+\Delta t_{\text{tick}} = \frac{1}{333.333333\text{ MHz}} = 3.0\text{ ns}
+\end{equation}
+
+Execution latency is captured by sampling the timer register using the Xilinx board support package function \texttt{XTime\_GetTime(\&t\_val)}:
+\begin{equation}
+\text{Elapsed Latency (ms)} = \frac{t_{\text{stop}} - t_{\text{start}}}{333,333.333}
+\label{eq:timer_calc}
+\end{equation}

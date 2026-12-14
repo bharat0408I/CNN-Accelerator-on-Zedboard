@@ -1,0 +1,35 @@
+\chapter{Conclusion and Future Scope}
+
+\section{Conclusion}
+In this major project, a high-efficiency, low-power Convolutional Neural Network (CNN) hardware accelerator was successfully designed, implemented, and physically validated on the Xilinx Zynq-7020 All Programmable SoC (Digilent ZedBoard) for real-time maritime vessel recognition aboard Unmanned Surface Vehicles (USVs).
+
+The research reproduced and substantially optimized the state-of-the-art methodology published by Haijoub et al. in \textit{Sensors} (MDPI, 2026). The complete hardware pipeline was authored in synthesizable Verilog HDL, featuring a custom 9-Multiplier-Accumulator (9-MAC) parallel computing tree integrated with dual Block RAM (BRAM) line buffers. This micro-architecture achieves single-cycle $3 \times 3$ sliding window convolution generation with full spatial data reuse, drastically reducing external DDR3 memory transactions by 88.9\%.
+
+A uniform 32-bit fixed-point quantization format ($Q15.16$) was formulated and applied across convolutional and fully connected layers. Benchmarked on the 9,221-image SeaShips dataset across six maritime vessel classes (Ore Carrier, Bulk Cargo Carrier, General Cargo Ship, Container Ship, Fishing Boat, and Passenger Ship), the quantized model achieved an overall Top-1 classification accuracy of \textbf{96.12\%} and a mean Average Precision (mAP) of \textbf{95.6\%}, suffering an almost negligible accuracy degradation of merely \textbf{0.04\%} compared to the full 32-bit floating-point baseline.
+
+To eliminate operating system overheads, a standalone bare-metal C control driver was developed to execute directly on the dual-core ARM Cortex-A9 Processing System (PS) at 667~MHz. Streaming communication between DDR3 memory and the hardware accelerator in Programmable Logic (PL) at 100~MHz was established over the 64-bit High-Performance AXI\_HP0 slave port using an AXI Direct Memory Access (DMA) core operating in Direct Register Mode. Precise execution latency was profiled cycle-accurately using the internal ARM Cortex-A9 Global Timer running at 333.333~MHz.
+
+Physical on-board hardware validation on the Digilent ZedBoard demonstrated a single-crop inference latency of \textbf{1.70~ms} (170,000 PL cycles), achieving an on-chip hardware speedup of \textbf{23.6$\times$} over the pure ARM Cortex-A9 CPU baseline (18.42~ms). On the full-scale 16-layer VGG-16 benchmark, the hardware pipeline executed an entire inference pass in \textbf{3,216.29~ms} compared to 67,280.00~ms on CPU, delivering an acceleration factor of \textbf{20.92$\times$}. For the lighter AlexNet model, the accelerator achieved an inference time of \textbf{161.28~ms} (6.20~FPS).
+
+The final post-route implementation on the XC7Z020-CLG484-1 device requires only \textbf{9,891 Slice LUTs (18.59\%)}, \textbf{8,306 Slice Registers (7.81\%)}, \textbf{8 BRAM36 tiles (5.71\%)}, and \textbf{40 DSP48E1 slices (18.18\%)}. Total on-chip power consumption is merely \textbf{1.797~W}, with an operating junction temperature of \textbf{45.7~$^\circ$C}. Compared to the reference publication, our architecture delivers a \textbf{78.0\% reduction in Slice LUT utilization}, an \textbf{86.2\% reduction in BRAM utilization}, an \textbf{11.9\% lower power footprint}, and a \textbf{7.47\% reduction in end-to-end inference latency}, providing an ideal, SWaP-optimized edge intelligence solution for autonomous maritime vessels.
+
+\section{Key Technical Innovations and Contributions}
+The primary engineering innovations realized in this project include:
+\begin{enumerate}
+    \item \textbf{Ultra-Compact Spatial Verilog Architecture:} Designed an exceptionally resource-efficient 9-MAC arithmetic tree that cut LUT utilization by 78\% compared to published VHDL designs, preserving over 81\% of FPGA resources for auxiliary robotic tasks.
+    \item \textbf{Single-Cycle Sliding Window Datapath:} Implemented circular dual line buffers that deliver complete $3 \times 3$ receptive fields on every clock cycle with zero redundant DDR3 memory fetches.
+    \item \textbf{Standalone Bare-Metal Software Architecture:} Developed an ultra-low-overhead C driver that bypassed embedded Linux OS layers, eliminating context-switching jitter, interrupt latency, and user-kernel memory copies.
+    \item \textbf{Cycle-Accurate Hardware Timer Integration:} Implemented microsecond-accurate block-by-block latency profiling via the ARM Cortex-A9 64-bit Global Timer at 333.333~MHz.
+    \item \textbf{Autonomous On-Board Dashboard:} Integrated an embedded PMOD SSD1306 OLED display driver that renders real-time ship classification, confidence scores, and hardware latency directly on the ZedBoard.
+\end{enumerate}
+
+\section{Future Scope and Research Directions}
+Building upon the verified foundation established in this project, several promising research avenues can be pursued to further elevate system capabilities:
+
+\begin{enumerate}
+    \item \textbf{Direct MIPI CSI-2 Camera Pipeline:} Currently, camera images are acquired by the Processing System and written to DDR3 memory prior to DMA transfer. Integrating a hardware MIPI CSI-2 receiver and Bayer demosaicing IP directly into the Programmable Logic will enable direct pixel streaming from the camera sensor straight into the line buffers, bypassing DDR3 RAM entirely for zero-copy ultra-low latency.
+    \item \textbf{INT8 Symmetric Quantization and Winograd Convolution:} Migrating from $Q15.16$ to 8-bit integer (INT8) quantization using TensorRT-style calibration will double the operational packing density of DSP48E1 slices (two $8 \times 8$ multiplications per DSP slice). Furthermore, implementing Winograd minimal filtering algorithms ($F(2 \times 2, 3 \times 3)$) can reduce required multiplications by $2.25\times$.
+    \item \textbf{Modern Single-Stage Detector Integration (YOLOv8-tiny):} While the current system performs classification on pre-extracted proposals, future iterations will implement a complete single-stage object detector (such as YOLOv8-tiny or NanoDet) directly in FPGA logic to simultaneously perform bounding-box localization and multi-ship classification across the full panoramic field of view.
+    \item \textbf{Robot Operating System (ROS2) and Autopilot Integration:} Integrating the bare-metal accelerator with a companion navigation computer running ROS2 will allow real-time bounding boxes and vessel classifications to feed directly into automated COLREGs-compliant collision avoidance path-planning algorithms.
+    \item \textbf{Multi-Spectral Sensor Fusion (Thermal IR + Optical):} Maritime operations frequently encounter night navigation, heavy fog, and sea haze. Fusing visible-spectrum optical imagery with Long-Wave Infrared (LWIR) thermal video streams within the FPGA pipeline will provide all-weather, day-and-night autonomous maritime obstacle recognition.
+\end{enumerate}

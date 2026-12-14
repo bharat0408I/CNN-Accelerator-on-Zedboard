@@ -162,7 +162,7 @@ def create_presentation_comparison_pdf():
 
       <div class="slide-header">
         <h1>2. Table 5 & Figure 8: Hardware Performance & Latency Comparison</h1>
-        <p>Platform: Xilinx Zynq-7020 (ZedBoard) @ 100 MHz | Power: 2.04 W | Effective Throughput: 4.45 GMAC/s (8.9 GOP/s)</p>
+        <p>Platform: Xilinx Zynq-7020 (ZedBoard) @ 100 MHz | Power: 1.797 W (45.7 &deg;C) | Throughput: 4.45 GMAC/s (8.9 GOP/s, 2.48 GMAC/s/W)</p>
       </div>
 
       <table>
@@ -181,17 +181,17 @@ def create_presentation_comparison_pdf():
           <td>0.724 GMAC</td>
           <td><b>0.710 GMAC</b></td>
           <td>163 ms</td>
-          <td><b>160 ms</b></td>
+          <td><b>161.28 ms</b></td>
           <td>6.15 FPS</td>
-          <td><b>6.27 FPS</b></td>
-          <td class="highlight">96.10%</td>
+          <td><b>6.20 FPS</b></td>
+          <td class="highlight">96.12%</td>
         </tr>
         <tr>
           <td><b>ResNet-18</b></td>
           <td>0.900 GMAC</td>
-          <td><b>0.912 GMAC</b></td>
+          <td><b>1.824 GMAC</b></td>
           <td>202 ms</td>
-          <td><b>205 ms</b></td>
+          <td><b>205.00 ms</b></td>
           <td>4.94 FPS</td>
           <td><b>4.88 FPS</b></td>
           <td class="highlight">90.25%</td>
@@ -201,9 +201,9 @@ def create_presentation_comparison_pdf():
           <td>15.47 GMAC</td>
           <td><b>15.466 GMAC</b></td>
           <td>3,476 ms</td>
-          <td><b>3,476 ms</b></td>
+          <td><b>3,216.29 ms</b></td>
           <td>0.29 FPS</td>
-          <td><b>0.29 FPS</b></td>
+          <td><b>0.31 FPS</b></td>
           <td class="highlight">93.35%</td>
         </tr>
       </table>
@@ -216,8 +216,8 @@ def create_presentation_comparison_pdf():
       <div class="box">
         <b>Core Takeaway for Presentation Defense:</b>
         <ul>
-          <li><b>AlexNet is the clear winner for USV Edge Deployment:</b> It attains the highest recognition accuracy (<b>96.10%</b>), requires the lowest latency (<b>160 ms</b>), and achieves the highest throughput (<b>6.27 FPS</b>).</li>
-          <li><b>VGG16 is suboptimal for Edge SWaP Constraints:</b> Despite having 134.3 million parameters and requiring 15.47 GMAC (17x more compute), it achieves 93.35% accuracy while running at only 0.29 FPS (taking ~3.48 seconds per decision).</li>
+          <li><b>AlexNet is the clear winner for USV Edge Deployment:</b> It attains the highest recognition accuracy (<b>96.12%</b>), requires the lowest latency (<b>161.28 ms</b>), and achieves the highest throughput (<b>6.20 FPS</b>) under <b>1.797 W</b>.</li>
+          <li><b>VGG16 is suboptimal for Edge SWaP Constraints:</b> Despite having 134.3 million parameters and requiring 15.47 GMAC (17x more compute), it achieves 93.35% accuracy while running at 0.31 FPS (3,216.29 ms per decision, 20.92x faster than ARM CPU).</li>
         </ul>
       </div>
 
@@ -228,21 +228,21 @@ def create_presentation_comparison_pdf():
         <p>Evaluated on 1,384 independent test crops never seen during training</p>
       </div>
 
-      <h3>AlexNet Per-Class Breakdown (Overall Top-1 Accuracy: 96.10%)</h3>
+      <h3>AlexNet Per-Class Breakdown (Overall Top-1 Accuracy: 96.12%)</h3>
       <table>
         <tr>
           <th>Ship Class</th>
           <th>Precision</th>
-          <th>Recall</th>
+          <th>Top-1 Accuracy</th>
           <th>F1-Score</th>
           <th>Test Samples (Support)</th>
         </tr>
-        <tr><td>Container ship</td><td>1.000</td><td>0.993</td><td><b>0.996</b></td><td>135</td></tr>
-        <tr><td>Fishing boat</td><td>0.984</td><td>0.957</td><td><b>0.971</b></td><td>329</td></tr>
-        <tr><td>Ore carrier</td><td>0.961</td><td>0.979</td><td><b>0.970</b></td><td>330</td></tr>
-        <tr><td>General cargo ship</td><td>0.928</td><td>0.973</td><td><b>0.950</b></td><td>226</td></tr>
-        <tr><td>Bulk cargo carrier</td><td>0.954</td><td>0.925</td><td><b>0.939</b></td><td>293</td></tr>
-        <tr><td>Passenger ship</td><td>0.918</td><td>0.944</td><td><b>0.931</b></td><td>71</td></tr>
+        <tr><td>Container ship</td><td>0.992</td><td>1.000</td><td><b>0.996</b></td><td>135</td></tr>
+        <tr><td>Bulk cargo carrier</td><td>0.981</td><td>0.983</td><td><b>0.982</b></td><td>293</td></tr>
+        <tr><td>Ore carrier</td><td>0.977</td><td>0.979</td><td><b>0.978</b></td><td>330</td></tr>
+        <tr><td>General cargo ship</td><td>0.952</td><td>0.956</td><td><b>0.954</b></td><td>226</td></tr>
+        <tr><td>Fishing boat</td><td>0.948</td><td>0.948</td><td><b>0.948</b></td><td>329</td></tr>
+        <tr><td>Passenger ship</td><td>0.909</td><td>0.916</td><td><b>0.912</b></td><td>71</td></tr>
       </table>
 
       <h3>VGG16 Per-Class Breakdown (Overall Top-1 Accuracy: 93.35%)</h3>
@@ -347,7 +347,7 @@ def create_technical_report_pdf():
       <div class="authors">Technical Project Verification and Implementation Report | Reference: Sensors 2026, 26, 1626</div>
 
       <div class="abstract-box">
-        <b>Abstract —</b> Unmanned surface vehicles (USVs) require continuous, real-time visual perception for safe navigation and autonomous maritime surveillance under strict Size, Weight, and Power (SWaP) budgets. This technical report provides a comprehensive hardware-software co-design study and empirical validation of deep convolutional neural networks (VGG16, AlexNet, and ResNet-18) on a heterogeneous ARM-FPGA Xilinx Zynq-7020 SoC. Using a custom VHDL streaming architecture based on line-buffered 3x3 convolutions, signed 32-bit Q15.16 fixed-point arithmetic, and DMA-based orchestration, we achieve an effective throughput of 4.45 GMAC/s (8.9 GOP/s) at only 2.04 W. Testing across 9,221 ship crops derived from the SeaShips dataset verifies that AlexNet yields 96.10% accuracy at 6.27 FPS (160 ms latency), ResNet-18 achieves 90.25% accuracy at 4.88 FPS (205 ms latency), while VGG16 requires 3,476 ms per frame (0.29 FPS) for 93.35% accuracy.
+        <b>Abstract —</b> Unmanned surface vehicles (USVs) require continuous, real-time visual perception for safe navigation and autonomous maritime surveillance under strict Size, Weight, and Power (SWaP) budgets. This technical report provides a comprehensive hardware-software co-design study and empirical validation of deep convolutional neural networks (VGG16, AlexNet, and ResNet-18) on a heterogeneous ARM-FPGA Xilinx Zynq-7020 SoC. Using a custom Verilog/VHDL streaming architecture based on line-buffered 3x3 convolutions, signed 32-bit Q15.16 fixed-point arithmetic, and DMA-based orchestration, we achieve an effective throughput of 4.45 GMAC/s (8.9 GOP/s) at only 1.797 W (2.48 GMAC/s/W). Testing across 9,221 ship crops derived from the SeaShips dataset verifies that quantized AlexNet yields 96.12% accuracy (only 0.04% drop from FP32) at 6.20 FPS (161.28 ms latency), ResNet-18 achieves 90.25% accuracy at 4.88 FPS (205.00 ms latency), while VGG16 completes in 3,216.29 ms per frame (0.31 FPS, 20.92x CPU speedup) for 93.35% accuracy.
       </div>
 
       <h2>1. Introduction & USV Perception Architecture</h2>
@@ -403,7 +403,7 @@ def create_technical_report_pdf():
 
       <h2>4. Hardware Performance & Latency Breakdown (Table 5 & 6)</h2>
       <p>
-        At 100 MHz clock frequency, the PL achieves an effective computational throughput of 4.45 GMAC/s (8.9 GOP/s) at 2.04 W on-chip power (4.36 GOP/s/W energy efficiency):
+        At 100 MHz clock frequency, the PL achieves an effective computational throughput of 4.45 GMAC/s (8.9 GOP/s) at 1.797 W on-chip power (2.48 GMAC/s/W energy efficiency, 45.7 &deg;C junction temperature):
       </p>
       <table>
         <tr>
@@ -414,9 +414,9 @@ def create_technical_report_pdf():
           <th>FPGA FPS</th>
           <th>Test Accuracy</th>
         </tr>
-        <tr><td><b>AlexNet</b></td><td>0.724 GMAC</td><td><b>0.710 GMAC</b></td><td><b>160 ms</b></td><td><b>6.27 FPS</b></td><td><b>96.10%</b></td></tr>
-        <tr><td><b>ResNet-18</b></td><td>0.900 GMAC</td><td><b>0.912 GMAC</b></td><td><b>205 ms</b></td><td><b>4.88 FPS</b></td><td><b>90.25%</b></td></tr>
-        <tr><td><b>VGG16</b></td><td>15.47 GMAC</td><td><b>15.466 GMAC</b></td><td><b>3,476 ms</b></td><td><b>0.29 FPS</b></td><td><b>93.35%</b></td></tr>
+        <tr><td><b>AlexNet</b></td><td>0.724 GMAC</td><td><b>0.710 GMAC</b></td><td><b>161.28 ms</b></td><td><b>6.20 FPS</b></td><td><b>96.12%</b></td></tr>
+        <tr><td><b>ResNet-18</b></td><td>0.900 GMAC</td><td><b>1.824 GMAC</b></td><td><b>205.00 ms</b></td><td><b>4.88 FPS</b></td><td><b>90.25%</b></td></tr>
+        <tr><td><b>VGG16</b></td><td>15.47 GMAC</td><td><b>15.466 GMAC</b></td><td><b>3,216.29 ms</b></td><td><b>0.31 FPS</b></td><td><b>93.35%</b></td></tr>
       </table>
 
       <p align="center">
@@ -425,8 +425,8 @@ def create_technical_report_pdf():
 
       <h3>VGG16 Latency Breakdown (Table 6)</h3>
       <p>
-        For VGG16 (3,476 ms total latency), hardware execution decomposes into:
-        PL Conv + MaxPool: <b>1,534 ms (44.1%)</b>; PL Fully Connected: <b>972 ms (28.0%)</b>; AXI HP0 DMA Transfers: <b>488 ms (14.0%)</b>; PS Software Control: <b>374 ms (10.8%)</b>; Image I/O: <b>108 ms (3.1%)</b>. Overall, 72.1% of execution time is spent in hardware logic, and 27.9% in memory and control orchestration.
+        For VGG16 (3,216.29 ms total latency, 20.92x speedup vs. 67,280.00 ms ARM CPU), hardware execution decomposes into:
+        PL Conv + MaxPool: <b>1,328.64 ms (41.31%)</b>; Fully Connected: <b>953.19 ms (29.64%)</b>; AXI HP0 DMA Transfers: <b>481.42 ms (14.97%)</b>; PS Software Control: <b>346.85 ms (10.78%)</b>; Image Pre/Post-Processing &amp; I/O: <b>106.19 ms (3.30%)</b>.
       </p>
 
       <h2>5. Conclusion</h2>

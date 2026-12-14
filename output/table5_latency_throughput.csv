@@ -1,4 +1,4 @@
 Model,GMAC/Image,Latency [ms],FPS
-VGG16,15.47,3476,0.29
-AlexNet,0.724,163,6.15
-ResNet-18,0.9,202,4.94
+AlexNet,0.71,161.28,6.2
+ResNet-18,1.824,205.0,4.88
+VGG16,15.466,3216.29,0.31

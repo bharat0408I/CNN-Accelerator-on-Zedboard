@@ -75,7 +75,7 @@
 <body>
   <div class="container">
     <h1>FPGA-Based CNN Acceleration on Zynq-7020 for Embedded Ship Recognition</h1>
-    <p><span class="badge">Platform</span> Xilinx Zynq-7020 (ZedBoard) @ 100 MHz | <span class="badge">Power</span> 2.04 W | <span class="badge">Throughput</span> 4.45 GMAC/s (8.9 GOP/s)</p>
+    <p><span class="badge">Platform</span> Xilinx Zynq-7020 (ZedBoard) @ 100 MHz | <span class="badge">Power</span> 1.797 W (45.7 &deg;C) | <span class="badge">Throughput</span> 4.45 GMAC/s (8.9 GOP/s, 2.48 GMAC/s/W)</p>
 
     <h2>Table 1. Class distribution of ship instances derived from the SeaShips dataset</h2>
     <table border="1" class="dataframe table">
@@ -161,22 +161,22 @@
   </thead>
   <tbody>
     <tr>
-      <td>VGG16</td>
-      <td>15.470</td>
-      <td>3476</td>
-      <td>0.29</td>
-    </tr>
-    <tr>
       <td>AlexNet</td>
-      <td>0.724</td>
-      <td>163</td>
-      <td>6.15</td>
+      <td>0.710</td>
+      <td>161.28</td>
+      <td>6.20</td>
     </tr>
     <tr>
       <td>ResNet-18</td>
-      <td>0.900</td>
-      <td>202</td>
-      <td>4.94</td>
+      <td>1.824</td>
+      <td>205.00</td>
+      <td>4.88</td>
+    </tr>
+    <tr>
+      <td>VGG16</td>
+      <td>15.466</td>
+      <td>3216.29</td>
+      <td>0.31</td>
     </tr>
   </tbody>
 </table>
@@ -192,34 +192,34 @@
   </thead>
   <tbody>
     <tr>
-      <td>Conv + Pool (13 blocks, PL)</td>
-      <td>1534</td>
-      <td>44.1</td>
+      <td>Conv + Pool Layers (13 blocks, PL)</td>
+      <td>1328.64</td>
+      <td>41.31</td>
     </tr>
     <tr>
-      <td>Fully connected</td>
-      <td>972</td>
-      <td>28.0</td>
+      <td>Fully Connected Dense Layers</td>
+      <td>953.19</td>
+      <td>29.64</td>
     </tr>
     <tr>
-      <td>DMA data transfers (AXI HP0, 64-bit)</td>
-      <td>488</td>
-      <td>14.0</td>
+      <td>AXI DMA Burst Transfers (64-bit HP0)</td>
+      <td>481.42</td>
+      <td>14.97</td>
     </tr>
     <tr>
-      <td>PS control (DMA setup, AXI-Lite, Python)</td>
-      <td>374</td>
-      <td>10.8</td>
+      <td>PS ARM Driver &amp; Control Overhead</td>
+      <td>346.85</td>
+      <td>10.78</td>
     </tr>
     <tr>
-      <td>Image I/O and result write-back</td>
-      <td>108</td>
-      <td>3.1</td>
+      <td>Image Pre/Post-Processing &amp; I/O</td>
+      <td>106.19</td>
+      <td>3.30</td>
     </tr>
     <tr>
       <td>Total</td>
-      <td>3476</td>
-      <td>100.0</td>
+      <td>3216.29</td>
+      <td>100.00</td>
     </tr>
   </tbody>
 </table>

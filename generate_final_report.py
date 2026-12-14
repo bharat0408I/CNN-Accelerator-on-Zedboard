@@ -69,7 +69,7 @@ def build_final_dashboard():
     <p>
       <span class="badge">Hardware Target</span> Zynq-7020 (ZedBoard) @ 100 MHz |
       <span class="badge">Throughput</span> 4.45 GMAC/s (8.9 GOP/s) |
-      <span class="badge">Power</span> 2.04 W (4.36 GOP/s/W)
+      <span class="badge">Power</span> 1.797 W (2.48 GMAC/s/W, 45.7 &deg;C)
     </p>
 
     <h2>1. Table 1: SeaShips Dataset Class Distribution (9,221 Crops)</h2>
