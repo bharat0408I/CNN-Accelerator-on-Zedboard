@@ -281,7 +281,7 @@ int main() {
     printf("================================================================\n\n");
 
     printf("[INFO] AXI DMA initialized successfully in Direct Register Mode.\n");
-    printf("[INFO] DDR Buffer Mapping: TX=0010E400, RX=0010F040 (%d bytes).\n", BUFFER_BYTES);
+    printf("[INFO] DDR Buffer Mapping: TX=0010E400, RX=0010F040 (%d bytes).\n", (int)BUFFER_BYTES);
 
     printf("\nStarting Automated Inference Profiling on %d Ship Categories...\n", NUM_TEST_IMAGES);
     

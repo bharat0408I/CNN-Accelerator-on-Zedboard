@@ -158,11 +158,9 @@ The Vivado Block Design (`zedboard_cnn_sys.bd`) bridges ARM PS and FPGA PL over 
 
 Located in `sw/sdk_app/`:
 * **`test_data.h`:** Q15.16 quantized SeaShips test inputs, filter weights, bias, and golden CPU reference arrays.
-* **`main.c`:** Executes dual-mode benchmarking:
-  * **Mode 1 (ARM CPU Baseline):** Executes 2D convolution + ReLU in C on the 667 MHz Cortex-A9 CPU.
-  * **Mode 2 (FPGA DMA Offload):** Flushes D-cache (`Xil_DCacheFlushRange`), writes AXI-Lite registers (`0x43C00000`), runs `XAxiDma_SimpleTransfer`, and invalidates D-cache (`Xil_DCacheInvalidateRange`).
-  * **Cycle-Accurate Timing:** Uses the ARM Global Timer (`XTime_GetTime()`) at 333.333 MHz.
-  * **Bit-Accuracy Verification:** Verifies **0 mismatches / 784 pixels (100% bit-accurate)** between CPU and PL outputs.
+* **`main.c`:** Executes dual-mode benchmarking (`Mode 1` ARM CPU vs. `Mode 2` FPGA DMA offload), verifies **0 mismatches / 784 pixels**, and calls `oled_display.c`.
+* **`oled_display.c` / `oled_display.h`:** Formats target ship class, convolution time, total latency, and speedup onto the `zedboard_oled_ssd1306` SPI controller (`0x43C10000`).
+* **`full_network_runner.c`:** Portable Q15.16 multi-layer runner executing exported `.json` + `.bin` weights from `sw/quantization/export_weights_q1516.py`.
 
 ---
 

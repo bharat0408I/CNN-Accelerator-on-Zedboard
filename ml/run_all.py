@@ -3,6 +3,10 @@ Master execution script for generating Zynq-7020 CNN Accelerator tables, charts,
 """
 
 import os
+import sys
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if os.getcwd() != _REPO_ROOT and os.path.isdir(os.path.join(_REPO_ROOT, "output")):
+    os.chdir(_REPO_ROOT)
 import pandas as pd
 from dataset_distribution import get_class_distribution_table
 from hardware_model import get_model_benchmark_table, get_vgg16_latency_breakdown

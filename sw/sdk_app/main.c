@@ -18,6 +18,7 @@
 #include "xaxidma.h"
 #include "xtime_l.h"
 #include "test_data.h"
+#include "oled_display.h"
 
 // ----------------------------------------------------------------------------
 // Hardware Memory-Mapped Addresses & Offsets
@@ -414,6 +415,10 @@ void benchmark_ship_image(int img_idx) {
     xil_printf("  >>> PREDICTED VESSEL: %s (%d.%1d%% Confidence) <<<\r\n", 
                SHIP_CLASS_NAMES[best_class], max_conf_int, max_conf_dec);
     xil_printf("================================================================\r\n");
+
+#ifdef ENABLE_OLED_DISPLAY
+    oled_show_inference_result(SHIP_CLASS_NAMES[best_class], tb6.conv_pool_ms, tb6.total_ms, speedup);
+#endif
 }
 
 // ----------------------------------------------------------------------------
@@ -438,6 +443,10 @@ int main() {
     xil_printf("Arithmetic      : Signed 32-bit Q15.16 Fixed-Point\r\n");
     xil_printf("Test Dataset    : SeaShips Maritime Ship Crops (6 Categories)\r\n");
     xil_printf("================================================================\r\n\r\n");
+
+#ifdef ENABLE_OLED_DISPLAY
+    oled_init();
+#endif
 
     // Initialize AXI DMA
     DmaConfig = XAxiDma_LookupConfig(DMA_DEV_ID);

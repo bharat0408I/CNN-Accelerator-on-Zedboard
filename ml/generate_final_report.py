@@ -7,6 +7,10 @@ Generates the comprehensive final HTML report combining:
 """
 
 import os
+import sys
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if os.getcwd() != _REPO_ROOT and os.path.isdir(os.path.join(_REPO_ROOT, "output")):
+    os.chdir(_REPO_ROOT)
 import pandas as pd
 
 def build_final_dashboard():

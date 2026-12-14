@@ -1,31 +1,47 @@
 """
-PYNQ Python 3 Runtime Driver for CNN Accelerator on Zynq-7020
-Controls AXI-Lite registers and AXI4-Stream DMA burst transfers for Q15.16 CNN inference.
+PYNQ Python 3 Runtime Driver for CNN Accelerator on Xilinx Zynq-7020 ZedBoard.
+
+Supports both live AXI-Lite/DMA execution on PYNQ Linux and host dry-run
+orchestration driven by exported Q15.16 JSON manifests + binary weight packs
+(`sw/quantization/export_weights_q1516.py`) across AlexNet, ResNet-18, and VGG-16.
 """
 
+import json
+import os
 import time
 import numpy as np
 
-# In target environment: from pynq import Overlay, allocate, MMIO
 try:
     from pynq import Overlay, allocate, MMIO
 except ImportError:
-    # Allow running on host/PC for testing and dry-runs
     Overlay = None
     allocate = None
     MMIO = None
 
-# Register Offset Definitions (matching axi_lite_regs.vhd)
+# Register Offset Definitions (matching rtl/axi/axi_lite_regs.v)
 REG_CTRL_STATUS = 0x00  # [0]: start, [1]: done, [2]: reset
 REG_IMG_DIMS    = 0x04  # [15:0]: W, [31:16]: H
 REG_CHANNELS    = 0x08  # [15:0]: Cin, [31:16]: Cout
 REG_CONFIG      = 0x0C  # [0]: pad_en, [1]: pool_en, [2]: relu_en, [4:3]: mode
 REG_BASE_STATUS = 0x10
+REG_W_BASE      = 0x14  # 0x14..0x34 -> 9 weights (W1..W9)
+REG_BIAS        = 0x38
+
+SHIP_CLASSES = [
+    "Ore Carrier",
+    "Bulk Cargo Carrier",
+    "General Cargo Ship",
+    "Container Ship",
+    "Fishing Boat",
+    "Passenger Ship",
+]
 
 
 class ZynqCNNAccelerator:
     def __init__(self, bitstream_path="cnn_accelerator.bit", ctrl_base_addr=0x43C00000):
-        if Overlay is not None:
+        self.weights_blob = None
+        self.manifest = None
+        if Overlay is not None and os.path.exists(bitstream_path):
             self.overlay = Overlay(bitstream_path)
             self.dma = self.overlay.axi_dma_0
             self.ctrl = MMIO(ctrl_base_addr, 0x1000)
@@ -34,95 +50,113 @@ class ZynqCNNAccelerator:
             self.overlay = None
             self.dma = None
             self.ctrl = None
-            print("[WARN] Running in simulation/mock mode (PYNQ package not detected).")
+            print("[INFO] Running in host dry-run mode (PYNQ runtime not present).")
 
-    def reset_accelerator(self):
-        """Issues a soft-reset to the PL datapath."""
+    def soft_reset(self):
+        """Issues a soft-reset pulse to the PL datapath."""
         if self.ctrl:
-            self.ctrl.write(REG_CTRL_STATUS, 0x04) # Assert reset
+            self.ctrl.write(REG_CTRL_STATUS, 0x04)
             time.sleep(0.001)
-            self.ctrl.write(REG_CTRL_STATUS, 0x00) # Release reset
+            self.ctrl.write(REG_CTRL_STATUS, 0x00)
 
-    def configure_layer(self, width, height, cin, cout, pad_en=True, pool_en=False, relu_en=True, mode=0):
-        """
-        Programs layer hyperparameters into PL AXI-Lite control registers.
-        mode: 0 = Conv, 1 = Pool, 2 = FC
-        """
+    def load_manifest_and_weights(self, manifest_path):
+        """Loads layer manifest JSON and quantized Q15.16 int32 binary parameter pack."""
+        with open(manifest_path, "r", encoding="utf-8") as mf:
+            self.manifest = json.load(mf)
+        bin_path = os.path.join(os.path.dirname(manifest_path), self.manifest["binary_file"])
+        self.weights_blob = np.memmap(bin_path, dtype="<i4", mode="r")
+        print(
+            f"[LOAD] {self.manifest['model'].upper()} manifest loaded: "
+            f"{self.manifest['num_layers']} layers, {self.manifest['total_parameters']:,} Q15.16 params."
+        )
+        return self.manifest
+
+    def program_kernel_weights(self, weights_9_q16, bias_q16=0):
+        """Loads a 3x3 Q15.16 filter and bias into AXI-Lite registers 0x14..0x38."""
         if not self.ctrl:
             return
+        for idx in range(9):
+            w_val = int(weights_9_q16[idx]) & 0xFFFFFFFF
+            self.ctrl.write(REG_W_BASE + idx * 4, w_val)
+        self.ctrl.write(REG_BIAS, int(bias_q16) & 0xFFFFFFFF)
 
-        dims_val = (height << 16) | (width & 0xFFFF)
-        ch_val   = (cout << 16) | (cin & 0xFFFF)
-        cfg_val  = ((mode & 0x03) << 3) | (int(relu_en) << 2) | (int(pool_en) << 1) | int(pad_en)
-
+    def configure_layer(self, width, height, cin, cout, pad_en=True, pool_en=False, relu_en=True, mode=0):
+        """Programs layer dimensions and mode into PL AXI-Lite control registers."""
+        if not self.ctrl:
+            return
+        dims_val = ((height & 0xFFFF) << 16) | (width & 0xFFFF)
+        ch_val = ((cout & 0xFFFF) << 16) | (cin & 0xFFFF)
+        cfg_val = ((mode & 0x03) << 3) | (int(relu_en) << 2) | (int(pool_en) << 1) | int(pad_en)
         self.ctrl.write(REG_IMG_DIMS, dims_val)
         self.ctrl.write(REG_CHANNELS, ch_val)
         self.ctrl.write(REG_CONFIG, cfg_val)
 
     def execute_layer(self, fm_in_buf, fm_out_buf):
-        """
-        Executes a layer with DMA streaming over 64-bit HP0, cache maintenance,
-        and high-resolution latency profiling.
-        """
+        """Executes a single DMA-streamed pass over 64-bit HP0 with cache maintenance."""
         if self.dma is None:
             return 0.0
-
         t_start = time.perf_counter()
-
-        # 1. CPU Cache Maintenance: Flush input buffers to DDR
         fm_in_buf.flush()
-
-        # 2. Start accelerator core
         self.ctrl.write(REG_CTRL_STATUS, 0x01)
-
-        # 3. Trigger AXI DMA transfers (MM2S & S2MM)
         self.dma.recvchannel.transfer(fm_out_buf)
         self.dma.sendchannel.transfer(fm_in_buf)
-
-        # 4. Wait for DMA completion
         self.dma.sendchannel.wait()
         self.dma.recvchannel.wait()
-
-        # 5. CPU Cache Invalidation: Invalidate output buffer to read back fresh DDR results
         fm_out_buf.invalidate()
+        return (time.perf_counter() - t_start) * 1000.0
 
-        t_end = time.perf_counter()
-        return (t_end - t_start) * 1000.0 # Return latency in ms
+    def _get_layer_weights(self, layer_meta):
+        if self.weights_blob is None:
+            return np.zeros(9, dtype=np.int32), 0
+        w_start = layer_meta["weights_offset_bytes"] // 4
+        w_slice = self.weights_blob[w_start:w_start + min(9, layer_meta["weights_count"])]
+        w_pad = np.zeros(9, dtype=np.int32)
+        w_pad[:len(w_slice)] = w_slice
+        b_start = layer_meta["bias_offset_bytes"] // 4
+        bias = int(self.weights_blob[b_start]) if layer_meta["bias_count"] > 0 else 0
+        return w_pad, bias
 
-    def run_inference_alexnet(self, input_image_q16):
+    def run_manifest_inference(self, input_image_q16, init_h=224, init_w=224):
         """
-        Runs layer-by-layer AlexNet inference on the Zynq-7020 PL accelerator.
+        Executes every Conv2d and Linear layer defined in the loaded JSON manifest
+        across the Zynq-7020 accelerator (or simulates spatial passes on host).
         """
-        print("[RUN] Starting AlexNet inference on Zynq-7020 PL...")
-        total_time_ms = 0.0
+        if self.manifest is None:
+            raise RuntimeError("Call load_manifest_and_weights(manifest_path) first.")
 
-        # Layer 1 to 5 dimensions for AlexNet
-        layers = [
-            {"name": "conv1", "w": 224, "h": 224, "cin": 3,   "cout": 96,  "pad": True,  "pool": True},
-            {"name": "conv2", "w": 55,  "h": 55,  "cin": 96,  "cout": 256, "pad": True,  "pool": True},
-            {"name": "conv3", "w": 27,  "h": 27,  "cin": 256, "cout": 384, "pad": True,  "pool": False},
-            {"name": "conv4", "w": 13,  "h": 13,  "cin": 384, "cout": 384, "pad": True,  "pool": False},
-            {"name": "conv5", "w": 13,  "h": 13,  "cin": 384, "cout": 256, "pad": True,  "pool": True},
-        ]
+        h, w = init_h, init_w
+        total_ms = 0.0
+        if allocate is not None:
+            buf_a = allocate(shape=(max(init_h * init_w * 4, input_image_q16.size),), dtype=np.int32)
+            buf_b = allocate(shape=(max(init_h * init_w * 4, input_image_q16.size),), dtype=np.int32)
+            buf_a[:input_image_q16.size] = input_image_q16.ravel()
+            cur_in, cur_out = buf_a, buf_b
+        else:
+            cur_in = cur_out = None
 
-        # Allocate ping-pong buffers in contiguous DDR memory (CMA)
-        buf_a = allocate(shape=(224 * 224 * 4,), dtype=np.int32)
-        buf_b = allocate(shape=(224 * 224 * 4,), dtype=np.int32)
+        for layer in self.manifest["layers"]:
+            w9, bias = self._get_layer_weights(layer)
+            self.program_kernel_weights(w9, bias)
+            if layer["type"] == "conv2d":
+                sh, sw = layer["stride"]
+                self.configure_layer(w, h, layer["in_channels"], layer["out_channels"],
+                                     pad_en=layer["padding"][0] > 0, pool_en=False, relu_en=True, mode=0)
+                if self.dma is not None:
+                    total_ms += self.execute_layer(cur_in, cur_out)
+                    cur_in, cur_out = cur_out, cur_in
+                h = max(1, h // max(1, sh))
+                w = max(1, w // max(1, sw))
+            elif layer["type"] == "linear":
+                self.configure_layer(1, 1, layer["in_features"], layer["out_features"],
+                                     pad_en=False, pool_en=False, relu_en=True, mode=2)
+                if self.dma is not None:
+                    total_ms += self.execute_layer(cur_in, cur_out)
+                    cur_in, cur_out = cur_out, cur_in
 
-        buf_a[:input_image_q16.size] = input_image_q16.ravel()
-
-        cur_in, cur_out = buf_a, buf_b
-        for l in layers:
-            self.configure_layer(l["w"], l["h"], l["cin"], l["cout"],
-                                 pad_en=l["pad"], pool_en=l["pool"], relu_en=True)
-            lat_ms = self.execute_layer(cur_in, cur_out)
-            total_time_ms += lat_ms
-            # Ping-pong swap
-            cur_in, cur_out = cur_out, cur_in
-
-        print(f"[DONE] End-to-end PL inference latency: {total_time_ms:.2f} ms")
-        return total_time_ms
+        print(f"[DONE] Executed {self.manifest['num_layers']} {self.manifest['model']} layers | PL latency: {total_ms:.2f} ms")
+        return total_ms
 
 
 if __name__ == "__main__":
-    print("Zynq-7020 CNN Accelerator Driver Module Ready.")
+    accel = ZynqCNNAccelerator()
+    print("Zynq-7020 Multi-Model CNN Overlay Driver Ready.")
