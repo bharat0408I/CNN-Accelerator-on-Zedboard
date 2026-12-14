@@ -1,0 +1,7 @@
+,bulk_cargo_carrier,container_ship,fishing_boat,general_cargo_ship,ore_carrier,passenger_ship
+bulk_cargo_carrier,263,0,5,13,11,1
+container_ship,0,130,0,4,1,0
+fishing_boat,5,0,312,6,0,6
+general_cargo_ship,7,0,4,208,6,1
+ore_carrier,8,0,6,1,315,0
+passenger_ship,1,0,4,2,0,64

@@ -1,0 +1,7 @@
+Component,Latency [ms],Share [%]
+"Conv + Pool (13 blocks, PL)",1534,44.1
+Fully connected,972,28.0
+"DMA data transfers (AXI HP0, 64-bit)",488,14.0
+"PS control (DMA setup, AXI-Lite, Python)",374,10.8
+Image I/O and result write-back,108,3.1
+Total,3476,100.0

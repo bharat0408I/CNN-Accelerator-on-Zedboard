@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="900" height="500" style="background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <!-- Title / Caption -->
+  <text x="450" y="475" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">
+    Figure 8. End-to-end FPS and GMAC/image for VGG16, AlexNet and ResNet-18.
+  </text>
+
+  <!-- Plot Area: x: 100 to 820, y: 50 to 380 -->
+  <!-- Y-Axis Gridlines and Labels (0 to 17.5 in steps of 2.5) -->
+  <!-- Max Y = 17.5 corresponds to y=60, 0 corresponds to y=380. Height = 320. Scale = 320 / 17.5 = 18.2857 px/unit -->
+  
+  <g stroke="#e2e8f0" stroke-width="1">
+    <line x1="80" y1="380" x2="840" y2="380" stroke="#cbd5e1" stroke-width="1.5" />
+    <line x1="80" y1="334.3" x2="840" y2="334.3" />
+    <line x1="80" y1="288.6" x2="840" y2="288.6" />
+    <line x1="80" y1="242.9" x2="840" y2="242.9" />
+    <line x1="80" y1="197.1" x2="840" y2="197.1" />
+    <line x1="80" y1="151.4" x2="840" y2="151.4" />
+    <line x1="80" y1="105.7" x2="840" y2="105.7" />
+    <line x1="80" y1="60.0" x2="840" y2="60.0" />
+  </g>
+
+  <!-- Y-Axis Labels -->
+  <g font-size="11" fill="#64748b" text-anchor="end">
+    <text x="70" y="384">0</text>
+    <text x="70" y="338">2.5</text>
+    <text x="70" y="292">5</text>
+    <text x="70" y="247">7.5</text>
+    <text x="70" y="201">10</text>
+    <text x="70" y="155">12.5</text>
+    <text x="70" y="110">15</text>
+    <text x="70" y="64">17.5</text>
+  </g>
+
+  <!-- Models Separation Lines -->
+  <line x1="333" y1="380" x2="333" y2="395" stroke="#cbd5e1" stroke-width="1.5" />
+  <line x1="586" y1="380" x2="586" y2="395" stroke="#cbd5e1" stroke-width="1.5" />
+
+  <!-- Model Group 1: VGG16 (Center ~ 207) -->
+  <!-- FPS: 0.29 => height = 0.29 * 18.2857 = 5.3 px => y = 374.7 -->
+  <!-- GMAC: 15.47 => height = 15.47 * 18.2857 = 282.9 px => y = 97.1 -->
+  <rect x="165" y="374.7" width="42" height="5.3" fill="#2b55b2" rx="1" />
+  <text x="186" y="367" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.29</text>
+  
+  <rect x="210" y="97.1" width="42" height="282.9" fill="#e65518" rx="1" />
+  <text x="231" y="89" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">15.47</text>
+  
+  <text x="207" y="405" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">VGG16</text>
+
+  <!-- Model Group 2: AlexNet (Center ~ 460) -->
+  <!-- FPS: 6.15 => height = 6.15 * 18.2857 = 112.5 px => y = 267.5 -->
+  <!-- GMAC: 0.724 => height = 0.724 * 18.2857 = 13.2 px => y = 366.8 -->
+  <rect x="418" y="267.5" width="42" height="112.5" fill="#2b55b2" rx="1" />
+  <text x="439" y="259" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">6.15</text>
+  
+  <rect x="463" y="366.8" width="42" height="13.2" fill="#e65518" rx="1" />
+  <text x="484" y="359" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.724</text>
+  
+  <text x="460" y="405" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">AlexNet</text>
+
+  <!-- Model Group 3: ResNet-18 (Center ~ 713) -->
+  <!-- FPS: 4.94 => height = 4.94 * 18.2857 = 90.3 px => y = 289.7 -->
+  <!-- GMAC: 0.90 => height = 0.90 * 18.2857 = 16.5 px => y = 363.5 -->
+  <rect x="671" y="289.7" width="42" height="90.3" fill="#2b55b2" rx="1" />
+  <text x="692" y="281" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">4.94</text>
+  
+  <rect x="716" y="363.5" width="42" height="16.5" fill="#e65518" rx="1" />
+  <text x="737" y="355" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.9</text>
+  
+  <text x="713" y="405" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">ResNet-18</text>
+
+  <!-- Legend at Bottom -->
+  <g transform="translate(360, 435)">
+    <rect x="0" y="0" width="16" height="14" fill="#2b55b2" rx="2" />
+    <text x="24" y="12" font-size="13" fill="#334155" font-weight="500">FPS</text>
+    
+    <rect x="80" y="0" width="16" height="14" fill="#e65518" rx="2" />
+    <text x="104" y="12" font-size="13" fill="#334155" font-weight="500">GMAC / image</text>
+  </g>
+</svg>

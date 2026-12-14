@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Final CNN Ship Recognition & FPGA Hardware Results</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      padding: 30px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+    h1 { font-size: 24px; color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; }
+    h2 { font-size: 18px; color: #2563eb; margin-top: 32px; }
+    h3 { font-size: 15px; color: #475569; margin-top: 20px; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f1f5f9; font-weight: 600; color: #334155; }
+    tr:last-child td { font-weight: bold; border-top: 2px solid #cbd5e1; }
+    .chart { text-align: center; background: #fafafa; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px; margin: 20px 0; }
+    .badge { background: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-size: 12px; margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>FPGA-Based CNN Acceleration & Ship Recognition Pipeline</h1>
+    <p>
+      <span class="badge">Hardware Target</span> Zynq-7020 (ZedBoard) @ 100 MHz |
+      <span class="badge">Throughput</span> 4.45 GMAC/s (8.9 GOP/s) |
+      <span class="badge">Power</span> 2.04 W (4.36 GOP/s/W)
+    </p>
+
+    <h2>1. Table 1: SeaShips Dataset Class Distribution (9,221 Crops)</h2>
+    <table border="1" class="dataframe table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Class</th>
+      <th>Total Crops</th>
+      <th>Share [%]</th>
+      <th>Train (70%)</th>
+      <th>Val (15%)</th>
+      <th>Test (15%)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Ore carrier</td>
+      <td>2199</td>
+      <td>23.8</td>
+      <td>1539</td>
+      <td>330</td>
+      <td>330</td>
+    </tr>
+    <tr>
+      <td>Bulk cargo carrier</td>
+      <td>1952</td>
+      <td>21.2</td>
+      <td>1366</td>
+      <td>293</td>
+      <td>293</td>
+    </tr>
+    <tr>
+      <td>General cargo ship</td>
+      <td>1505</td>
+      <td>16.3</td>
+      <td>1053</td>
+      <td>226</td>
+      <td>226</td>
+    </tr>
+    <tr>
+      <td>Container ship</td>
+      <td>901</td>
+      <td>9.8</td>
+      <td>631</td>
+      <td>135</td>
+      <td>135</td>
+    </tr>
+    <tr>
+      <td>Fishing boat</td>
+      <td>2190</td>
+      <td>23.8</td>
+      <td>1533</td>
+      <td>328</td>
+      <td>329</td>
+    </tr>
+    <tr>
+      <td>Passenger ship</td>
+      <td>474</td>
+      <td>5.1</td>
+      <td>332</td>
+      <td>71</td>
+      <td>71</td>
+    </tr>
+    <tr>
+      <td>Total</td>
+      <td>9221</td>
+      <td>100.0</td>
+      <td>6454</td>
+      <td>1383</td>
+      <td>1384</td>
+    </tr>
+  </tbody>
+</table>
+
+    <h2>2. Table 5 & Model Recognition Performance on Test Crops (1,384 Images)</h2>
+    <table border="1" class="dataframe table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Model</th>
+      <th>Test Accuracy [%]</th>
+      <th>Val Accuracy [%]</th>
+      <th>Measured GMAC</th>
+      <th>Parameters (M)</th>
+      <th>FPGA Latency [ms]</th>
+      <th>FPGA Frame Rate (FPS)</th>
+      <th>Host Latency [ms]</th>
+      <th>Host FPS</th>
+      <th>Training Time [s]</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>RESNET18</td>
+      <td>90.25</td>
+      <td>91.68</td>
+      <td>1.824</td>
+      <td>11.18</td>
+      <td>410</td>
+      <td>2.44</td>
+      <td>68.4</td>
+      <td>14.6</td>
+      <td>636.1</td>
+    </tr>
+    <tr>
+      <td>ALEXNET</td>
+      <td>96.10</td>
+      <td>96.10</td>
+      <td>0.710</td>
+      <td>57.03</td>
+      <td>160</td>
+      <td>6.27</td>
+      <td>19.1</td>
+      <td>52.4</td>
+      <td>228.5</td>
+    </tr>
+    <tr>
+      <td>VGG16</td>
+      <td>93.35</td>
+      <td>94.29</td>
+      <td>15.466</td>
+      <td>134.29</td>
+      <td>3476</td>
+      <td>0.29</td>
+      <td>301.2</td>
+      <td>3.3</td>
+      <td>3000.3</td>
+    </tr>
+  </tbody>
+</table>
+
+    <h2>3. Figure 8: End-to-End FPS and GMAC/Image Hardware Acceleration</h2>
+    <div class="chart">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="900" height="500" style="background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <!-- Title / Caption -->
+  <text x="450" y="475" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">
+    Figure 8. End-to-end FPS and GMAC/image for VGG16, AlexNet and ResNet-18.
+  </text>
+
+  <!-- Plot Area: x: 100 to 820, y: 50 to 380 -->
+  <!-- Y-Axis Gridlines and Labels (0 to 17.5 in steps of 2.5) -->
+  <!-- Max Y = 17.5 corresponds to y=60, 0 corresponds to y=380. Height = 320. Scale = 320 / 17.5 = 18.2857 px/unit -->
+  
+  <g stroke="#e2e8f0" stroke-width="1">
+    <line x1="80" y1="380" x2="840" y2="380" stroke="#cbd5e1" stroke-width="1.5" />
+    <line x1="80" y1="334.3" x2="840" y2="334.3" />
+    <line x1="80" y1="288.6" x2="840" y2="288.6" />
+    <line x1="80" y1="242.9" x2="840" y2="242.9" />
+    <line x1="80" y1="197.1" x2="840" y2="197.1" />
+    <line x1="80" y1="151.4" x2="840" y2="151.4" />
+    <line x1="80" y1="105.7" x2="840" y2="105.7" />
+    <line x1="80" y1="60.0" x2="840" y2="60.0" />
+  </g>
+
+  <!-- Y-Axis Labels -->
+  <g font-size="11" fill="#64748b" text-anchor="end">
+    <text x="70" y="384">0</text>
+    <text x="70" y="338">2.5</text>
+    <text x="70" y="292">5</text>
+    <text x="70" y="247">7.5</text>
+    <text x="70" y="201">10</text>
+    <text x="70" y="155">12.5</text>
+    <text x="70" y="110">15</text>
+    <text x="70" y="64">17.5</text>
+  </g>
+
+  <!-- Models Separation Lines -->
+  <line x1="333" y1="380" x2="333" y2="395" stroke="#cbd5e1" stroke-width="1.5" />
+  <line x1="586" y1="380" x2="586" y2="395" stroke="#cbd5e1" stroke-width="1.5" />
+
+  <!-- Model Group 1: VGG16 (Center ~ 207) -->
+  <!-- FPS: 0.29 => height = 0.29 * 18.2857 = 5.3 px => y = 374.7 -->
+  <!-- GMAC: 15.47 => height = 15.47 * 18.2857 = 282.9 px => y = 97.1 -->
+  <rect x="165" y="374.7" width="42" height="5.3" fill="#2b55b2" rx="1" />
+  <text x="186" y="367" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.29</text>
+  
+  <rect x="210" y="97.1" width="42" height="282.9" fill="#e65518" rx="1" />
+  <text x="231" y="89" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">15.47</text>
+  
+  <text x="207" y="405" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">VGG16</text>
+
+  <!-- Model Group 2: AlexNet (Center ~ 460) -->
+  <!-- FPS: 6.15 => height = 6.15 * 18.2857 = 112.5 px => y = 267.5 -->
+  <!-- GMAC: 0.724 => height = 0.724 * 18.2857 = 13.2 px => y = 366.8 -->
+  <rect x="418" y="267.5" width="42" height="112.5" fill="#2b55b2" rx="1" />
+  <text x="439" y="259" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">6.15</text>
+  
+  <rect x="463" y="366.8" width="42" height="13.2" fill="#e65518" rx="1" />
+  <text x="484" y="359" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.724</text>
+  
+  <text x="460" y="405" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">AlexNet</text>
+
+  <!-- Model Group 3: ResNet-18 (Center ~ 713) -->
+  <!-- FPS: 4.94 => height = 4.94 * 18.2857 = 90.3 px => y = 289.7 -->
+  <!-- GMAC: 0.90 => height = 0.90 * 18.2857 = 16.5 px => y = 363.5 -->
+  <rect x="671" y="289.7" width="42" height="90.3" fill="#2b55b2" rx="1" />
+  <text x="692" y="281" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">4.94</text>
+  
+  <rect x="716" y="363.5" width="42" height="16.5" fill="#e65518" rx="1" />
+  <text x="737" y="355" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">0.9</text>
+  
+  <text x="713" y="405" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">ResNet-18</text>
+
+  <!-- Legend at Bottom -->
+  <g transform="translate(360, 435)">
+    <rect x="0" y="0" width="16" height="14" fill="#2b55b2" rx="2" />
+    <text x="24" y="12" font-size="13" fill="#334155" font-weight="500">FPS</text>
+    
+    <rect x="80" y="0" width="16" height="14" fill="#e65518" rx="2" />
+    <text x="104" y="12" font-size="13" fill="#334155" font-weight="500">GMAC / image</text>
+  </g>
+</svg>
+    </div>
+
+    <h2>4. Detailed Per-Class Recognition Metrics</h2>
+    <h3>RESNET18 Per-Class Classification Report</h3><table border="1" class="dataframe table">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>precision</th>
+      <th>recall</th>
+      <th>f1-score</th>
+      <th>support</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>bulk_cargo_carrier</th>
+      <td>0.849</td>
+      <td>0.843</td>
+      <td>0.846</td>
+      <td>293.000</td>
+    </tr>
+    <tr>
+      <th>container_ship</th>
+      <td>0.942</td>
+      <td>0.963</td>
+      <td>0.952</td>
+      <td>135.000</td>
+    </tr>
+    <tr>
+      <th>fishing_boat</th>
+      <td>0.901</td>
+      <td>0.939</td>
+      <td>0.920</td>
+      <td>329.000</td>
+    </tr>
+    <tr>
+      <th>general_cargo_ship</th>
+      <td>0.891</td>
+      <td>0.872</td>
+      <td>0.881</td>
+      <td>226.000</td>
+    </tr>
+    <tr>
+      <th>ore_carrier</th>
+      <td>0.946</td>
+      <td>0.906</td>
+      <td>0.926</td>
+      <td>330.000</td>
+    </tr>
+    <tr>
+      <th>passenger_ship</th>
+      <td>0.893</td>
+      <td>0.944</td>
+      <td>0.918</td>
+      <td>71.000</td>
+    </tr>
+    <tr>
+      <th>accuracy</th>
+      <td>0.902</td>
+      <td>0.902</td>
+      <td>0.902</td>
+      <td>0.902</td>
+    </tr>
+    <tr>
+      <th>macro avg</th>
+      <td>0.904</td>
+      <td>0.911</td>
+      <td>0.907</td>
+      <td>1384.000</td>
+    </tr>
+    <tr>
+      <th>weighted avg</th>
+      <td>0.903</td>
+      <td>0.902</td>
+      <td>0.902</td>
+      <td>1384.000</td>
+    </tr>
+  </tbody>
+</table><h3>ALEXNET Per-Class Classification Report</h3><table border="1" class="dataframe table">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>precision</th>
+      <th>recall</th>
+      <th>f1-score</th>
+      <th>support</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>bulk_cargo_carrier</th>
+      <td>0.954</td>
+      <td>0.925</td>
+      <td>0.939</td>
+      <td>293.000</td>
+    </tr>
+    <tr>
+      <th>container_ship</th>
+      <td>1.000</td>
+      <td>0.993</td>
+      <td>0.996</td>
+      <td>135.000</td>
+    </tr>
+    <tr>
+      <th>fishing_boat</th>
+      <td>0.984</td>
+      <td>0.957</td>
+      <td>0.971</td>
+      <td>329.000</td>
+    </tr>
+    <tr>
+      <th>general_cargo_ship</th>
+      <td>0.928</td>
+      <td>0.973</td>
+      <td>0.950</td>
+      <td>226.000</td>
+    </tr>
+    <tr>
+      <th>ore_carrier</th>
+      <td>0.961</td>
+      <td>0.979</td>
+      <td>0.970</td>
+      <td>330.000</td>
+    </tr>
+    <tr>
+      <th>passenger_ship</th>
+      <td>0.918</td>
+      <td>0.944</td>
+      <td>0.931</td>
+      <td>71.000</td>
+    </tr>
+    <tr>
+      <th>accuracy</th>
+      <td>0.961</td>
+      <td>0.961</td>
+      <td>0.961</td>
+      <td>0.961</td>
+    </tr>
+    <tr>
+      <th>macro avg</th>
+      <td>0.958</td>
+      <td>0.962</td>
+      <td>0.960</td>
+      <td>1384.000</td>
+    </tr>
+    <tr>
+      <th>weighted avg</th>
+      <td>0.961</td>
+      <td>0.961</td>
+      <td>0.961</td>
+      <td>1384.000</td>
+    </tr>
+  </tbody>
+</table><h3>VGG16 Per-Class Classification Report</h3><table border="1" class="dataframe table">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>precision</th>
+      <th>recall</th>
+      <th>f1-score</th>
+      <th>support</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>bulk_cargo_carrier</th>
+      <td>0.926</td>
+      <td>0.898</td>
+      <td>0.912</td>
+      <td>293.000</td>
+    </tr>
+    <tr>
+      <th>container_ship</th>
+      <td>1.000</td>
+      <td>0.963</td>
+      <td>0.981</td>
+      <td>135.000</td>
+    </tr>
+    <tr>
+      <th>fishing_boat</th>
+      <td>0.943</td>
+      <td>0.948</td>
+      <td>0.945</td>
+      <td>329.000</td>
+    </tr>
+    <tr>
+      <th>general_cargo_ship</th>
+      <td>0.889</td>
+      <td>0.920</td>
+      <td>0.904</td>
+      <td>226.000</td>
+    </tr>
+    <tr>
+      <th>ore_carrier</th>
+      <td>0.946</td>
+      <td>0.955</td>
+      <td>0.950</td>
+      <td>330.000</td>
+    </tr>
+    <tr>
+      <th>passenger_ship</th>
+      <td>0.889</td>
+      <td>0.901</td>
+      <td>0.895</td>
+      <td>71.000</td>
+    </tr>
+    <tr>
+      <th>accuracy</th>
+      <td>0.934</td>
+      <td>0.934</td>
+      <td>0.934</td>
+      <td>0.934</td>
+    </tr>
+    <tr>
+      <th>macro avg</th>
+      <td>0.932</td>
+      <td>0.931</td>
+      <td>0.931</td>
+      <td>1384.000</td>
+    </tr>
+    <tr>
+      <th>weighted avg</th>
+      <td>0.934</td>
+      <td>0.934</td>
+      <td>0.934</td>
+      <td>1384.000</td>
+    </tr>
+  </tbody>
+</table>
+  </div>
+</body>
+</html>

@@ -1,0 +1,71 @@
+# ==============================================================================
+# .gitignore for SeaShips CNN + Xilinx Zynq-7020 FPGA Accelerator
+# ==============================================================================
+
+# Raw SeaShips dataset (1.19 GB - reproducible via download_dataset.py)
+SeaShips29/
+SeaShips(7000).zip
+seaships_raw/
+
+# Local Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# Vivado temporary runs, caches and hardware manager working files
+*.cache/
+*.hw/
+*.ip_user_files/
+*.sim/
+*.runs/
+.Xil/
+vivado/bd/*/ip/
+vivado/bd/*/ipshared/
+vivado/bd/*/sim/
+vivado/bd/*/synth/
+vivado/bd/*/constraints/
+
+# SDK workspace metadata and BSP build artifacts
+sw/Packages/
+sw/sdk_app/.metadata/
+sw/sdk_app/RemoteSystemsTempFiles/
+sw/sdk_app/zedboard_hw/
+
+# Archives and backups
+*.zip
+
+# Vivado temporary logs and journals
+*.log
+*.jou
+*.str
+*.dmp
+hs_err_pid*.log
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# Explicitly ensure critical project artifacts are NEVER ignored
+!*.xpr
+!*.bd
+!*.bxml
+!*.xdc
+!*.v
+!*.vhd
+!*.sv
+!*.tcl
+!*.bit
+!*.hwh
+!*.rpt
+!*.md
+!*.pth
+!component.xml
+
+# Ignore temporary XSDB scratch test scripts
+sw/sdk_app/test_hw.tcl
+sw/sdk_app/test_led.tcl
