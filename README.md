@@ -1,53 +1,12 @@
-<div align="center">
-
 # CNN Hardware Accelerator on Xilinx Zynq-7020 ZedBoard
 
-**End-to-End PyTorch Training, $Q15.16$ Fixed-Point Quantization, Verilog/VHDL RTL Core, AXI4-Stream DMA SoC, and Bare-Metal ZedBoard Deployment**
+End-to-end PyTorch training, 32-bit fixed-point ($Q15.16$) quantization, CPU/GPU benchmarking, and custom synthesizable Verilog/VHDL hardware acceleration for embedded maritime ship recognition on the **Xilinx Zynq-7020 SoC (`xc7z020clg484-1`)**.
 
-![Target SoC](https://img.shields.io/badge/Target-Zynq--7020%20ZedBoard-1e3a8a?style=flat-square)
-![Vivado](https://img.shields.io/badge/Vivado-2018.2-2563eb?style=flat-square)
-![Arithmetic](https://img.shields.io/badge/Precision-Q15.16%20Fixed--Point-0f766e?style=flat-square)
-![Clock](https://img.shields.io/badge/PL%20Clock-100.0%20MHz%20(WNS%20%2B1.05ns)-047857?style=flat-square)
-![Power](https://img.shields.io/badge/On--Chip%20Power-1.797%20W%20%40%2045.7%C2%B0C-b45309?style=flat-square)
-![Accuracy](https://img.shields.io/badge/AlexNet%20Top--1-96.12%25%20(6.20%20FPS)-7c3aed?style=flat-square)
-
-</div>
+Autonomous maritime vehicles need real-time vessel classification without burning desktop-GPU power (`150–300 W`) or waiting seconds per frame on an embedded CPU. This project splits the workload across the Zynq-7020 chip: the **ARM Cortex-A9 CPU (PS)** handles control, framing, and memory orchestration, while custom **FPGA logic (PL)** executes parallel $3\times 3$ convolutions (via a 3-row BRAM line buffer and a 36-DSP 9-MAC tree in `Q15.16` integer arithmetic) streamed over 64-bit `AXI DMA` bursts at `100 MHz` under **1.797 W**.
 
 ---
 
-## What Is This Project? (Beginner Overview)
-
-Autonomous boats and **Unmanned Surface Vehicles (USVs)** need to recognize nearby vessels (`Cargo`, `Container`, `Fishing`, `Passenger`, etc.) in real time to navigate safely.
-- **Why not a normal CPU?** Running deep neural networks like VGG-16 on a small embedded ARM processor takes **tens of seconds per image** (`67.28 s` on Cortex-A9) — far too slow for obstacle avoidance.
-- **Why not a desktop GPU?** Desktop GPUs burn **150–300 W**, draining small marine batteries in minutes.
-- **Why an FPGA SoC (Xilinx Zynq-7020 ZedBoard)?** The Zynq-7020 combines a **Dual-Core ARM CPU (Processing System / PS)** with custom **FPGA hardware logic (Programmable Logic / PL)** on a single chip. We keep control software on the ARM CPU while offloading heavy math into a custom parallel hardware circuit that runs at **100 MHz under 1.797 W**.
-
-### How It Works — Core Theory Made Simple
-
-1. **Convolutional Neural Networks (CNNs) & `3×3` Sliding Filters:**  
-   Every CNN scans small `3×3` filter grids across an image, multiplying 9 pixel values by 9 learned weights and summing them (`Multiply-Accumulate`, or **MAC**). Lightweight networks like **AlexNet** need only `0.71 GMAC` per frame (`6.20 FPS`), whereas deep networks like **VGG-16** require `15.47 GMAC` (`0.31 FPS`).
-2. **Why `Q15.16` Fixed-Point Instead of Decimals (`float32`)?**  
-   Floating-point circuits consume huge chip area and power on embedded FPGAs. Instead, **Q15.16 fixed-point** converts every weight and pixel into a regular 32-bit integer by multiplying by $2^{16}$ (`65,536`): `1 sign bit + 15 integer bits + 16 fractional bits`. This runs natively in fast integer DSP hardware while losing only **0.04%** accuracy (`96.16% -> 96.12%` on AlexNet).
-3. **Why a 3-Row Line Buffer + 9-MAC Tree?**  
-   Reading 9 overlapping pixels from external DDR3 RAM for every single output pixel creates a severe memory bottleneck. Our **3-Row BRAM Line Buffer** caches 2 image rows directly on the chip so each pixel is fetched from DDR3 **only once**, feeding all 9 values simultaneously into a **9-MAC parallel multiplier tree** (**36 DSP48E1 slices** — 4 slices per $32\times 32$-bit multiply) to compute one full `3×3` convolution every clock cycle.
-4. **ARM + FPGA Co-Design (`AXI-Lite` vs. `AXI DMA`):**  
-   - **`AXI-Lite` (`AXI_GP0`, `0x43C00000`):** Low-speed "control lane" where the ARM CPU programs image dimensions (`W, H`), channel counts, flags (`ReLU`, `Zero-Pad`, `MaxPool`), and the 9 filter weights.
-   - **`AXI DMA` (`AXI_HP0`, 64-bit):** High-speed "data expressway" streaming pixel frames directly between DDR3 RAM and the FPGA pipeline in bursts without CPU intervention.
-
----
-
-## Highlights
-
-- **Custom Spatial Verilog/VHDL Accelerator:** Parallel 9-MAC convolution engine (**36 DSP48E1 slices**) fed by dual-port BRAM 3-row circular line buffers with on-the-fly zero padding, ReLU, $2\times 2$ max-pooling, and dense FC execution.
-- **High-Throughput AXI Co-Design:** 64-bit `AXI_HP0` DMA burst streaming + 32-bit `AXI_GP0` AXI-Lite control (`0x43C00000`) controlled by a deterministic bare-metal ARM Cortex-A9 driver (`667 MHz`) and PYNQ Linux overlay.
-- **Measured Hardware Speedups (vs. ARM Cortex-A9 @ 667 MHz):**
-  - **23.6× Faster** on single-crop $3\times 3$ kernel inference (**1.70 ms** vs. **18.42 ms** CPU, `0 / 784` pixel mismatches).
-  - **20.92× Faster** (`20.9X` on ZedBoard OLED) on full 16-layer VGG-16 inference (**3,216.29 ms** vs. **67,280.00 ms** CPU).
-- **Real-Time Embedded Edge Deployment:** AlexNet reaches **6.20 FPS** (**161.28 ms** latency) and **96.12% Top-1 accuracy** across 6 maritime vessel classes (SeaShips dataset) at just **1.797 W** (**2.48 GMAC/s/W**).
-
----
-
-## System Architecture
+## 1. System Architecture
 
 ```mermaid
 flowchart LR
@@ -78,55 +37,59 @@ flowchart LR
 
 ---
 
-## Hardware Validation & Utilization (`xc7z020clg484-1`)
+## 2. Repository Structure
 
-| Resource / Metric | Post-Route ZedBoard | Utilization / Notes |
-| :--- | :---: | :--- |
-| **PL Clock Frequency** | **100.0 MHz** (`clk_fpga_0`) | Timing closed ($WNS = +1.05\text{ ns}$, 0 failing endpoints) |
-| **DSP48E1 Slices** | **40 / 220** | **18.18%** (36 in 9-MAC Conv tree + 4 in FC/DMA) |
-| **Slice LUTs** | **9,891 / 53,200** | **18.59%** (compact AXI-Stream datapath) |
-| **Slice Registers (FF)** | **8,306 / 106,400** | **7.81%** (4-stage pipelined reduction) |
-| **Block RAM (BRAM36)** | **8 / 140** | **5.71%** (circular row FIFOs + PSum BRAM) |
-| **Total On-Chip Power** | **1.797 W** | `1.632 W` dynamic + `0.139 W` static (**45.7 °C** junction) |
-| **Peak Compute / Eff.** | **4.45 GMAC/s** (`8.9 GOP/s`) | **2.48 GMAC/s/W** passive-cooled efficiency |
-
-<div align="center">
-
-| Vivado Post-Route Summary | ZedBoard Hardware Setup | Real-Time OLED Timing Readout |
-| :---: | :---: | :---: |
-| ![Vivado Post-Route Utilization](output/hardware_validation/vivado_post_route_utilization.png) | ![ZedBoard VGG-16 Setup](output/hardware_validation/zedboard_oled_vgg16_setup.png) | ![ZedBoard OLED Breakdown](output/hardware_validation/zedboard_oled_timing_breakdown.png) |
-
-</div>
+```text
+.
+├── checkpoints/                        # Trained 6-class PyTorch weights (Git LFS: AlexNet, ResNet-18, VGG16)
+├── data_crops/                         # Preprocessed 224x224x3 SeaShips crops (train: 6,454 | val: 1,383 | test: 1,384)
+├── docs/                               # Architecture manual, benchmark tables, deployment guide & Vivado reports
+│   ├── ARCHITECTURE.md
+│   ├── BENCHMARK_RESULTS.md
+│   ├── DEPLOYMENT_GUIDE.md
+│   └── vivado_reports/                 # impl_utilization.rpt, impl_timing.rpt, impl_power.rpt
+├── ml/                                 # PyTorch training, dataset preparation, quantization & benchmarking scripts
+│   ├── models.py                       # AlexNet, ResNet-18 & VGG-16 builders (6 classes)
+│   ├── download_dataset.py / prepare_dataset.py / dataset_distribution.py
+│   ├── train.py / fast_train_all.py / evaluate_and_benchmark.py
+│   ├── fixed_point_q1516.py / hardware_model.py / plot_throughput.py
+│   ├── run_all.py / generate_final_report.py / create_notebook.py
+│   └── Ship_Recognition_FPGA_Acceleration.ipynb
+├── output/                             # Evaluation CSVs, confusion matrices, throughput plots, dashboards & hardware captures
+│   └── hardware_validation/            # Vivado post-route report & ZedBoard OLED deployment photos
+├── rtl/                                # Synthesizable Verilog-2001 & VHDL RTL modules
+│   ├── core/                           # 3-row line buffer, 9-MAC tree, accumulator, ReLU/MaxPool, FC engine
+│   ├── axi/                            # AXI4-Lite slave registers & 64<->32 AXI4-Stream width converters
+│   ├── peripherals/                    # ZedBoard 128x32 SSD1306 OLED SPI controller
+│   └── top/                            # Top-level cnn_accelerator_top wrapper
+├── tb/                                 # Unit (including oled_tb.v) and full AXI-Stream system testbenches
+├── sw/                                 # Embedded software & FPGA runtime drivers
+│   ├── pynq_driver/                    # Multi-model PYNQ driver, cnn_accelerator.bit (4.04 MB) & .hwh
+│   ├── quantization/                   # Golden Q15.16 model & export_weights_q1516.py (.bin + .json exporter)
+│   ├── sdk_app/                        # Bare-metal C profiler (main.c), oled_display.c/.h, full_network_runner.c & XSDB scripts
+│   └── scripts/                        # Xilinx SDK automation Tcl scripts
+├── vivado/                             # Vivado 2018.2 project, block design Tcl scripts, IP repo, XDC constraints (+ OLED pinout)
+├── ref/                                # Reference HDL/IP blocks
+└── requirements.txt                    # Python dependencies
+```
 
 ---
 
-## Dataset, Model Accuracy & Latency Benchmarks
+## 3. Dataset & Multi-Model Recognition Performance (SeaShips – 6 Classes)
 
-Preprocessed **9,221 SeaShips crops** ($224 \times 224 \times 3$, 6 semantic ship classes) partitioned into **Train (6,454 / 70%)**, **Validation (1,383 / 15%)**, and **Test (1,384 / 15%)**. Quantizing from FP32 (`96.16%`) to signed 32-bit `Q15.16` (`96.12%`) incurs only a **0.04%** accuracy delta.
+From 7,000 SeaShips coastal surveillance images, **9,221 ship crops** ($224 \times 224 \times 3$) were extracted across 6 maritime categories (`ore_carrier`, `fishing_boat`, `bulk_cargo_carrier`, `general_cargo_ship`, `container_ship`, `passenger_ship`) and split into **Train (6,454 / 70%)**, **Validation (1,383 / 15%)**, and **Test (1,384 / 15%)**.
 
-### Multi-Model Performance on Zynq-7020
+*(Raw `SeaShips29/` images are excluded from git due to size; run `python ml/download_dataset.py` to fetch the raw archive if needed. All preprocessed `data_crops/` and trained `checkpoints/*.pth` via Git LFS are included.)*
+
+### Model Comparison on Zynq-7020
 
 | Model Backbone | Parameters | Workload | Zynq-7020 Latency | FPGA Frame Rate | Test Top-1 Accuracy |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **AlexNet** *(Optimal Edge)* | 57.03 M | 0.710 GMAC | **161.28 ms** | **6.20 FPS** | **96.12%** |
+| **AlexNet** | 57.03 M | 0.710 GMAC | **161.28 ms** | **6.20 FPS** | **96.12%** *(0.04% Q15.16 delta from 96.16% FP32)* |
 | **ResNet-18** | 11.18 M | 1.824 GMAC | **205.00 ms** | **4.88 FPS** | **90.25%** |
 | **VGG-16** | 134.29 M | 15.466 GMAC | **3,216.29 ms** | **0.31 FPS** | **93.35%** |
 
-<details>
-<summary><b>View Full VGG-16 Cycle Breakdown & Per-Class AlexNet Accuracy (1,384 Test Crops)</b></summary>
-
-#### Full-Scale VGG-16 Latency Breakdown (`3,216.29 ms` FPGA vs. `67,280.00 ms` ARM CPU = `20.92×` Speedup)
-
-| Pipeline Subsystem | Execution Cycles (@ 100 MHz) | Hardware Latency | Share |
-| :--- | :---: | :---: | :---: |
-| Conv + Pool Layers (13 blocks, PL) | 132,864,200 | **1,328.64 ms** | 41.31% |
-| Fully Connected Dense Layers | 95,318,500 | **953.19 ms** | 29.64% |
-| AXI DMA Burst Transfers (64-bit HP0) | 48,142,350 | **481.42 ms** | 14.97% |
-| PS ARM Driver & Control | 34,685,400 | **346.85 ms** | 10.78% |
-| Image Pre/Post-Processing & I/O | 10,618,700 | **106.19 ms** | 3.30% |
-| **Total End-to-End Inference** | **321,629,150** | **3,216.29 ms** | **100.00%** |
-
-#### AlexNet Per-Class Test Recognition (`96.12%` Overall Accuracy)
+### AlexNet Per-Class Test Set Recognition (1,384 Crops)
 
 | Vessel Category | Test Crops | Correct | Top-1 Accuracy | Precision | F1-Score |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -136,100 +99,85 @@ Preprocessed **9,221 SeaShips crops** ($224 \times 224 \times 3$, 6 semantic shi
 | **General Cargo Ship** | 226 | 216 | **95.58%** | 95.2% | 95.4% |
 | **Fishing Boat** | 329 | 312 | **94.83%** | 94.8% | 94.8% |
 | **Passenger Ship** | 71 | 65 | **91.55%** | 90.9% | 91.2% |
-
-</details>
-
-<div align="center">
-
-![Throughput vs Workload](output/hardware_throughput_vs_workload.png)
-
-</div>
+| **Overall Test Suite** | **1,384** | **1,330** | **96.12%** | **96.1%** | **96.12%** |
 
 ---
 
-## Repository Structure
+## 4. Zynq-7020 FPGA Hardware Summary & Verified Speedups
 
-```text
-CNN-Accelerator-on-Zedboard/
-├── README.md
-├── requirements.txt
-├── docs/                               # Architecture, benchmarks, deployment guide & Vivado reports
-│   ├── ARCHITECTURE.md                 # Micro-architecture & register-level hardware manual
-│   ├── BENCHMARK_RESULTS.md            # Complete software & silicon evaluation tables
-│   ├── DEPLOYMENT_GUIDE.md             # Board bring-up, XSDB & PYNQ execution manual
-│   └── vivado_reports/                 # impl_utilization.rpt, impl_timing.rpt, impl_power.rpt
-├── ml/                                 # PyTorch training, dataset preparation & benchmarking suite
-│   ├── models.py                       # AlexNet, ResNet-18 & VGG-16 builders (6 ship classes)
-│   ├── download_dataset.py             # Fetches raw SeaShips archive
-│   ├── prepare_dataset.py              # Crops 9,221 224x224x3 SeaShips boxes into splits
-│   ├── dataset_distribution.py         # Generates dataset split statistics
-│   ├── train.py / fast_train_all.py    # Model fine-tuning pipelines
-│   ├── evaluate_and_benchmark.py       # thop GMAC profiling, test eval & confusion matrices
-│   ├── fixed_point_q1516.py            # Q15.16 quantization & DDR traffic model
-│   ├── hardware_model.py               # Cycle-accurate Zynq-7020 analytical timing profiler
-│   ├── plot_throughput.py              # Generates throughput vs. workload SVG/PNG charts
-│   ├── run_all.py                      # Generates CSVs, plots & results_dashboard.html
-│   ├── generate_final_report.py        # Builds final_comprehensive_dashboard.html
-│   └── Ship_Recognition_FPGA_Acceleration.ipynb
-├── checkpoints/                        # Git LFS trained weights (.pth)
-├── data_crops/                         # Preprocessed 224x224x3 train (6,454), val (1,383), test (1,384)
-├── rtl/                                # Synthesizable Verilog-2001 & VHDL accelerator core
-│   ├── axi/                            # AXI4-Lite control registers & 64<->32 stream converters
-│   ├── core/                           # 3-row line buffer, 9-MAC tree, accumulator, ReLU/pool, FC
-│   ├── peripherals/                    # ZedBoard 128x32 SSD1306 OLED SPI controller
-│   └── top/                            # cnn_accelerator_top wrapper
-├── tb/                                 # Unit & full AXI-Stream system simulation testbenches
-├── sw/                                 # Embedded drivers & Q15.16 quantization tools
-│   ├── quantization/                   # golden_model.py & export_weights_q1516.py
-│   ├── pynq_driver/                    # Multi-model PYNQ driver + cnn_accelerator.bit & .hwh
-│   ├── sdk_app/                        # Bare-metal main.c, oled_display.c, full_network_runner.c & XSDB
-│   └── scripts/                        # Xilinx SDK automation scripts
-├── vivado/                             # Vivado 2018.2 project, BD, IP repo, OLED/timing XDCs & Tcl scripts
-└── output/                             # Benchmark CSVs, HTML dashboards, charts & ZedBoard photos
-```
+Synthesized, placed, and routed in **Vivado 2018.2** targeting **Avnet ZedBoard (`xc7z020clg484-1`)** using signed 32-bit **Q15.16** fixed-point arithmetic:
+
+| Metric | Post-Route System | Notes |
+| :--- | :---: | :--- |
+| **PL Clock Frequency** | **100.0 MHz** (`clk_fpga_0`) | Timing closed ($WNS = +1.05\text{ ns}$) |
+| **DSP48E1 Slices** | **40 / 220 (18.18%)** | 36 in 9-MAC Conv tree + 4 in FC/DMA |
+| **Slice LUTs** | **9,891 / 53,200 (18.59%)** | Pipelined streaming architecture |
+| **Slice Registers (FF)** | **8,306 / 106,400 (7.81%)** | Balanced register-transfer pipeline |
+| **Block RAM (BRAM36)** | **8 tiles / 140 (5.71%)** | Circular dual-port line buffers |
+| **Total On-Chip Power** | **1.797 W** | 1.632 W dynamic + 0.139 W static (**45.7 °C** junction) |
+| **Compute Throughput / Eff.** | **4.45 GMAC/s (2.48 GMAC/s/W)** | 8.9 GOP/s effective peak compute |
+
+### Hardware Speedup Benchmarks (vs. ARM Cortex-A9 @ 667 MHz)
+
+| Benchmark Scope | FPGA PL Latency (100 MHz) | ARM Cortex-A9 Baseline (667 MHz) | Measured Speedup |
+| :--- | :---: | :---: | :---: |
+| **Single-Crop Kernel** ($3\times3$ Conv + FC) | **1.70 ms** (`0.78 ms` Conv, 170k cycles) | 18.42 ms (12.28M cycles) | **23.6× FASTER** |
+| **Full VGG-16 Network** (End-to-End) | **3,216.29 ms** (321.63M cycles) | 67,280.00 ms (44.85B cycles) | **20.92× FASTER** *(20.9× OLED)* |
+
+Hardware validation captures in [`output/hardware_validation/`](output/hardware_validation/):
+- `vivado_post_route_utilization.png` — Vivado post-route utilization & 1.797 W power summary
+- `zedboard_oled_vgg16_setup.png` — Physical ZedBoard deployment running VGG-16 (`3216 ms`, `20.9X`, Target: `CARRIER`)
+- `zedboard_oled_timing_breakdown.png` — Live OLED readout (`Conv: 1328 ms`, `Total: 3216 ms`, `Speedup: 20.9X`)
 
 ---
 
-## Quick Start
+## 5. PC Software Inference Latency Benchmarks (Batch Size = 1)
 
-### 1. Software Setup, Benchmarks & Weight Export
+Measured in [`ml/Ship_Recognition_FPGA_Acceleration.ipynb`](ml/Ship_Recognition_FPGA_Acceleration.ipynb) (20 warm-up + 100 timed runs on `data_crops/test/bulk_cargo_carrier/000355_crop771.jpg`):
+
+| Model | Execution Device | Median Latency | Mean Latency | Std Dev | Throughput | Predicted Class |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| **ResNet-18** | CPU (`Intel64 Family 6`) | 54.825 ms | 68.124 ms | 67.497 ms | 18.24 FPS | Bulk Cargo Carrier |
+| **ResNet-18** | NVIDIA GPU (`Quadro P1000`) | **9.021 ms** | 9.752 ms | 2.446 ms | **110.85 FPS** | Bulk Cargo Carrier |
+| **VGG16** | CPU (`Intel64 Family 6`) | 298.116 ms | 353.032 ms | 127.405 ms | 3.35 FPS | Bulk Cargo Carrier |
+| **VGG16** | NVIDIA GPU (`Quadro P1000`) | **28.431 ms** | 28.549 ms | 0.486 ms | **35.17 FPS** | Bulk Cargo Carrier |
+
+---
+
+## 6. Quick Start
+
+### A. Software Training, Evaluation & Weight Export
 ```bash
-# Pull Git LFS checkpoints and install Python dependencies
+# Ensure Git LFS weights are pulled & install dependencies
 git lfs pull
 pip install -r requirements.txt
 
-# Generate CSV summaries, throughput charts, and HTML dashboards
+# Generate dataset stats, benchmark CSVs, charts, and HTML dashboards
 python ml/run_all.py
 python ml/generate_final_report.py
 
-# Export trained PyTorch weights to Q15.16 binary pack + JSON layer manifest
+# Export trained PyTorch weights to Q15.16 binary pack + JSON manifest
 python sw/quantization/export_weights_q1516.py --model alexnet
+
+# Evaluate a trained checkpoint on the test set (1,384 crops)
+python ml/evaluate_and_benchmark.py --model alexnet --checkpoint checkpoints/alexnet_best.pth
 ```
 
-### 2. Standalone Bare-Metal ZedBoard Run (JTAG / XSDB)
+### B. Standalone Bare-Metal ZedBoard Demo (XSDB / JTAG)
 ```cmd
 cd sw\sdk_app
 dump_and_run.bat
 ```
-Open a serial terminal at **115200 baud (8-N-1)** — see [`sw/sdk_app/README_HOW_TO_RUN.md`](sw/sdk_app/README_HOW_TO_RUN.md) and [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) for hardware setup.
+Open a serial terminal on your UART COM port at **115200 baud** (8-N-1) — see [`sw/sdk_app/README_HOW_TO_RUN.md`](sw/sdk_app/README_HOW_TO_RUN.md) and [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md).
 
-### 3. Host Multi-Layer Q15.16 C Verification
+### C. Host Multi-Layer Q15.16 C Runner
 ```bash
 gcc -O2 sw/sdk_app/full_network_runner.c sw/sdk_app/oled_display.c -o full_network_runner
 ./full_network_runner --self-test
-# Or pass an exported manifest:
-./full_network_runner sw/quantization/exported/layers_alexnet.json
 ```
 
-### 4. PYNQ Linux Overlay Deployment
+### D. FPGA Deployment on ZedBoard (PYNQ Linux)
 ```bash
 cd /home/xilinx/cnn_overlay
 sudo python3 cnn_overlay_driver.py
 ```
-
----
-
-## Documentation
-- [**Hardware Architecture Manual**](docs/ARCHITECTURE.md) — Module-by-module RTL datapath, AXI register map, timing closure fixes & latency breakdown
-- [**Benchmark Results**](docs/BENCHMARK_RESULTS.md) — SeaShips distribution, AlexNet per-class scores, post-route silicon utilization & cycle profiles
-- [**ZedBoard Deployment Guide**](docs/DEPLOYMENT_GUIDE.md) — Physical cabling, jumper settings, XSDB/SDK & PYNQ execution
