@@ -15,6 +15,27 @@
 
 ---
 
+## What Is This Project? (Beginner Overview)
+
+Autonomous boats and **Unmanned Surface Vehicles (USVs)** need to recognize nearby vessels (`Cargo`, `Container`, `Fishing`, `Passenger`, etc.) in real time to navigate safely.
+- **Why not a normal CPU?** Running deep neural networks like VGG-16 on a small embedded ARM processor takes **tens of seconds per image** (`67.28 s` on Cortex-A9) — far too slow for obstacle avoidance.
+- **Why not a desktop GPU?** Desktop GPUs burn **150–300 W**, draining small marine batteries in minutes.
+- **Why an FPGA SoC (Xilinx Zynq-7020 ZedBoard)?** The Zynq-7020 combines a **Dual-Core ARM CPU (Processing System / PS)** with custom **FPGA hardware logic (Programmable Logic / PL)** on a single chip. We keep control software on the ARM CPU while offloading heavy math into a custom parallel hardware circuit that runs at **100 MHz under 1.797 W**.
+
+### How It Works — Core Theory Made Simple
+
+1. **Convolutional Neural Networks (CNNs) & `3×3` Sliding Filters:**  
+   Every CNN scans small `3×3` filter grids across an image, multiplying 9 pixel values by 9 learned weights and summing them (`Multiply-Accumulate`, or **MAC**). Lightweight networks like **AlexNet** need only `0.71 GMAC` per frame (`6.20 FPS`), whereas deep networks like **VGG-16** require `15.47 GMAC` (`0.31 FPS`).
+2. **Why `Q15.16` Fixed-Point Instead of Decimals (`float32`)?**  
+   Floating-point circuits consume huge chip area and power on embedded FPGAs. Instead, **Q15.16 fixed-point** converts every weight and pixel into a regular 32-bit integer by multiplying by $2^{16}$ (`65,536`): `1 sign bit + 15 integer bits + 16 fractional bits`. This runs natively in fast integer DSP hardware while losing only **0.04%** accuracy (`96.16% -> 96.12%` on AlexNet).
+3. **Why a 3-Row Line Buffer + 9-MAC Tree?**  
+   Reading 9 overlapping pixels from external DDR3 RAM for every single output pixel creates a severe memory bottleneck. Our **3-Row BRAM Line Buffer** caches 2 image rows directly on the chip so each pixel is fetched from DDR3 **only once**, feeding all 9 values simultaneously into a **9-MAC parallel multiplier tree** (**36 DSP48E1 slices** — 4 slices per $32\times 32$-bit multiply) to compute one full `3×3` convolution every clock cycle.
+4. **ARM + FPGA Co-Design (`AXI-Lite` vs. `AXI DMA`):**  
+   - **`AXI-Lite` (`AXI_GP0`, `0x43C00000`):** Low-speed "control lane" where the ARM CPU programs image dimensions (`W, H`), channel counts, flags (`ReLU`, `Zero-Pad`, `MaxPool`), and the 9 filter weights.
+   - **`AXI DMA` (`AXI_HP0`, 64-bit):** High-speed "data expressway" streaming pixel frames directly between DDR3 RAM and the FPGA pipeline in bursts without CPU intervention.
+
+---
+
 ## Highlights
 
 - **Custom Spatial Verilog/VHDL Accelerator:** Parallel 9-MAC convolution engine (**36 DSP48E1 slices**) fed by dual-port BRAM 3-row circular line buffers with on-the-fly zero padding, ReLU, $2\times 2$ max-pooling, and dense FC execution.
